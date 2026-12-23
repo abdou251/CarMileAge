@@ -16,6 +16,7 @@
 // ============================================================
 
 import { createClient } from "@supabase/supabase-js";
+import { normaliserPiece } from "../utils";
 
 // Les variables VITE_ sont exposées au frontend par Vite.
 // Ne jamais mettre la SERVICE_ROLE key ici (frontend = public).
@@ -219,7 +220,7 @@ export async function chargerPieces(familleId) {
     .eq("famille_id", familleId)
     .order("ordre", { ascending: true });
   if (error) throw error;
-  return data || [];
+  return (data || []).map(normaliserPiece);
 }
 
 // Ajoute une nouvelle pièce
@@ -239,7 +240,7 @@ export async function ajouterPiece(familleId, piece) {
     .select()
     .single();
   if (error) throw error;
-  return data;
+  return normaliserPiece(data);
 }
 
 // Supprime une pièce (et ses remplacements via CASCADE)

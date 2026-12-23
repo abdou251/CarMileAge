@@ -28,6 +28,7 @@ import Navigation           from "./components/Navigation";
 import Toast                from "./components/Toast";
 import ConfirmModal         from "./components/ConfirmModal";
 import RemplModal           from "./components/RemplModal";
+import Icon                 from "./components/Icon";
 
 // Vues
 import VueTableau           from "./components/VueTableau";
@@ -77,13 +78,15 @@ function AppPrincipale({ profil }) {
     return <EcranChargement message="Chargement des données…" />;
   }
 
+  const initiale = (profil?.nom || "?").trim().charAt(0).toUpperCase() || "?";
+
   return (
-    <div className="min-h-screen bg-[#080A10] max-w-[480px] mx-auto relative"
+    <div className="relative mx-auto min-h-screen max-w-[480px] bg-canvas/60 sm:border-x sm:border-white/[0.04]"
          style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
 
-      {/* Texture de bruit */}
-      <div className="fixed inset-0 pointer-events-none z-0 opacity-40"
-           style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E")` }}
+      {/* Texture de bruit très discrète */}
+      <div className="pointer-events-none fixed inset-0 z-0 opacity-[0.035]"
+           style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")` }}
       />
 
       {/* ── Composants globaux ──────────────────────────────────────────── */}
@@ -115,44 +118,49 @@ function AppPrincipale({ profil }) {
       {/* ── Menu utilisateur (déconnexion) ─────────────────────────────── */}
       {showMenu && (
         <div
-          className="fixed inset-0 z-[150]"
+          className="fixed inset-0 z-[150] bg-black/50 backdrop-blur-[2px]"
           onClick={() => setShowMenu(false)}
         >
           <div
-            className="absolute top-16 right-4 bg-[#0F1220] border border-white/10
-                       rounded-xl overflow-hidden shadow-xl"
+            className="card absolute right-4 top-[72px] w-60 animate-fadeIn overflow-hidden !rounded-2xl"
+            style={{ fontFamily: "'Barlow Condensed', sans-serif" }}
             onClick={e => e.stopPropagation()}
           >
             {/* Info utilisateur */}
-            <div className="px-4 py-3 border-b border-white/7">
-              <div className="text-[15px] font-bold text-[#E0DDD6]">
-                {profil?.nom || "Membre"}
-              </div>
-              <div className="text-[10px] text-[#3A3A4A] mt-0.5"
-                   style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-                Connecté
+            <div className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-3.5">
+              <span
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[14px] font-extrabold text-[#10131b]"
+                style={{ background: profil?.couleur || "#E8A838" }}
+              >
+                {initiale}
+              </span>
+              <div className="min-w-0">
+                <div className="truncate text-[16px] font-bold leading-tight text-cream">
+                  {profil?.nom || "Membre"}
+                </div>
+                <div className="mt-0.5 font-mono text-[10px] text-faint">
+                  Membre de la famille
+                </div>
               </div>
             </div>
             {/* Bouton déconnexion */}
             <button
               onClick={async () => { await deconnecter(); setShowMenu(false); }}
-              className="w-full px-4 py-3 text-left text-[14px] font-semibold
-                         text-[#FF4D4D] hover:bg-[#FF4D4D]/8 transition-colors
-                         cursor-pointer"
+              className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-3 text-left text-[14px] font-bold uppercase tracking-[0.08em] text-danger transition-colors hover:bg-danger/10"
             >
+              <Icon name="logout" className="h-4 w-4" />
               Se déconnecter
             </button>
           </div>
         </div>
       )}
 
-      <div className="relative z-10 pb-[90px]">
+      <div className="relative z-10 pb-[112px]">
 
         {/* Header avec avatar cliquable */}
-        <div className="sticky top-0 z-50">
-          <div className="flex items-center border-b border-white/5
-                          bg-[#080A10]/97 backdrop-blur-md">
-            <div className="flex-1">
+        <div className="sticky top-0 z-40">
+          <div className="flex items-center border-b border-white/[0.06] bg-canvas/85 backdrop-blur-xl">
+            <div className="min-w-0 flex-1">
               <Header
                 kmActuel={kmActuel}
                 nbPieces={pieces.length}
@@ -165,13 +173,16 @@ function AppPrincipale({ profil }) {
             {/* Avatar du membre connecté */}
             <button
               onClick={() => setShowMenu(v => !v)}
-              className="mr-4 w-9 h-9 rounded-full flex items-center justify-center
-                         text-[14px] font-extrabold text-[#080A10] cursor-pointer
-                         border-none shrink-0"
-              style={{ background: profil?.couleur || "#E8A838" }}
+              aria-label="Ouvrir le menu du profil"
+              aria-expanded={showMenu}
+              className="mr-4 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 text-[15px] font-extrabold text-[#10131b] transition-transform duration-200 hover:scale-105 active:scale-95"
+              style={{
+                background: profil?.couleur || "#E8A838",
+                boxShadow: "0 0 0 2px rgb(var(--c-canvas)), 0 0 0 3.5px rgb(255 255 255 / 0.16)",
+              }}
               title={profil?.nom || "Menu"}
             >
-              {(profil?.nom || "?")[0]}
+              {initiale}
             </button>
           </div>
         </div>

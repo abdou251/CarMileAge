@@ -23,6 +23,18 @@ export function moisEntre(d1, d2) {
   return (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
 }
 
+// Normalise une pièce venant de Supabase (snake_case) vers le format
+// utilisé par les composants (camelCase), tout en restant tolérant si
+// les deux conventions sont déjà présentes.
+export function normaliserPiece(p) {
+  if (!p) return p;
+  return {
+    ...p,
+    intervalleKm:   p.intervalleKm   ?? p.intervalle_km   ?? 0,
+    intervalleMois: p.intervalleMois ?? p.intervalle_mois ?? 0,
+  };
+}
+
 // Calcule le statut d'une pièce
 // piece.id dans Supabase est un UUID, rempl[piece.id] = { date, km, ... }
 export function calculerStatut(piece, rempl, kmActuel) {

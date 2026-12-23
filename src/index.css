@@ -1,56 +1,143 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: #080A10; color: #E0DDD6; }
-
-@layer components {
-  .input-style {
-    @apply w-full rounded-[9px] px-3 py-2.5 text-[13px] text-[#E0DDD6] outline-none transition-colors duration-200;
-    font-family: 'JetBrains Mono', monospace;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.10);
-  }
-  .input-style:focus { border-color: rgba(255,255,255,0.22); }
-  .input-style[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.35); }
-  .input-style option { background: #12151F; }
-
-  .input-label {
-    @apply text-[9px] tracking-widest uppercase;
-    font-family: 'JetBrains Mono', monospace;
-    color: #2E2E3E;
-  }
-
-  .btn-primary {
-    @apply py-3 rounded-[11px] text-[17px] font-extrabold tracking-[3px] uppercase text-[#080A10] cursor-pointer transition-all duration-200 border-none;
-    font-family: 'Barlow Condensed', sans-serif;
-    background: linear-gradient(135deg, #E8A838, #FF6B35);
-  }
-  .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(232,168,56,0.26); }
-
-  .btn-secondary {
-    @apply py-3 rounded-[11px] text-[14px] font-bold tracking-[2px] uppercase cursor-pointer transition-colors duration-200;
-    font-family: 'Barlow Condensed', sans-serif;
-    color: #555;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.09);
-  }
-
-  .btn-bleu  { background: rgba(100,180,255,.09); border: 1px solid rgba(100,180,255,.20); color: #64B4FF; }
-  .btn-bleu:hover { background: rgba(100,180,255,.15); }
-  .btn-orange { background: rgba(255,179,71,.09); border: 1px solid rgba(255,179,71,.20); color: #FFB347; }
-  .btn-vert  { background: rgba(77,255,155,.09); border: 1px solid rgba(77,255,155,.20); color: #4DFF9B; }
-  .btn-rouge { background: rgba(255,77,77,.09); border: 1px solid rgba(255,77,77,.20); color: #FF4D4D; }
-
-  .badge-rouge { @apply px-2.5 py-0.5 rounded-full text-[9px] tracking-wider; font-family: 'JetBrains Mono', monospace; background: rgba(255,77,77,.10); color: #FF4D4D; border: 1px solid rgba(255,77,77,.22); }
-  .badge-orange { @apply px-2.5 py-0.5 rounded-full text-[9px] tracking-wider; font-family: 'JetBrains Mono', monospace; background: rgba(255,179,71,.10); color: #FFB347; border: 1px solid rgba(255,179,71,.22); }
-  .badge-vert { @apply px-2.5 py-0.5 rounded-full text-[9px] tracking-wider; font-family: 'JetBrains Mono', monospace; background: rgba(77,255,155,.07); color: #4DFF9B; border: 1px solid rgba(77,255,155,.16); }
-  .badge-bleu { @apply px-2.5 py-0.5 rounded-full text-[9px] tracking-wider; font-family: 'JetBrains Mono', monospace; background: rgba(100,180,255,.10); color: #64B4FF; border: 1px solid rgba(100,180,255,.20); }
+/* ============================================================
+   Design tokens — palette « carnet de bord »
+   ============================================================ */
+:root {
+  --c-canvas:  8 10 15;      /* fond général */
+  --c-panel:   15 18 27;     /* cartes / surfaces */
+  --c-raised:  22 26 38;     /* surfaces surélevées */
+  --c-cream:   243 240 233;  /* texte principal */
+  --c-muted:   160 167 183;  /* texte secondaire lisible */
+  --c-faint:   118 126 145;  /* labels / méta (contraste ≥ 4:1) */
+  --c-amber:   245 166 35;   /* accent principal */
+  --c-ember:   255 122 47;   /* accent secondaire (dégradés) */
+  --c-danger:  255 98 98;
+  --c-warning: 247 184 76;
+  --c-success: 72 214 153;
+  --c-info:    107 182 255;
 }
 
+@layer base {
+  * { -webkit-tap-highlight-color: transparent; }
+  html { color-scheme: dark; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: rgb(var(--c-canvas));
+    color: rgb(var(--c-cream));
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background-image:
+      radial-gradient(900px 520px at 50% -12%, rgb(var(--c-amber) / 0.10), transparent 62%),
+      radial-gradient(700px 520px at 88% 108%, rgb(var(--c-info) / 0.05), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  ::selection { background: rgb(var(--c-amber) / 0.3); color: #fff; }
+
+  input, textarea, select, button { font: inherit; }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-amber) / 0.7);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* ── Surfaces ─────────────────────────────────────────────────── */
+  .card {
+    @apply relative rounded-2xl border border-white/[0.07] bg-panel;
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.04), 0 20px 40px -28px rgb(0 0 0 / 0.9);
+  }
+
+  .eyebrow {
+    @apply font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-faint;
+  }
+
+  .icon-tile {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-white/[0.04] text-[19px] leading-none;
+  }
+
+  /* ── Formulaires ──────────────────────────────────────────────── */
+  .input-style {
+    @apply w-full rounded-xl px-3.5 py-3 text-[14px] text-cream outline-none transition-all duration-200;
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 46px;
+    background: rgb(255 255 255 / 0.035);
+    border: 1px solid rgb(255 255 255 / 0.09);
+  }
+  .input-style::placeholder { color: rgb(var(--c-faint) / 0.62); }
+  .input-style:hover  { border-color: rgb(255 255 255 / 0.15); }
+  .input-style:focus {
+    border-color: rgb(var(--c-amber) / 0.55);
+    background: rgb(255 255 255 / 0.05);
+    box-shadow: 0 0 0 3px rgb(var(--c-amber) / 0.12);
+  }
+  .input-style[type="date"] { color-scheme: dark; }
+  .input-style[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+  .input-style option { background: #12151f; color: rgb(var(--c-cream)); }
+
+  .input-label {
+    @apply block font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted;
+  }
+
+  /* ── Boutons ──────────────────────────────────────────────────── */
+  .btn-primary {
+    @apply inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-0 px-4 py-3.5 text-[16px] font-extrabold uppercase tracking-[0.14em] text-[#1a1208] transition-all duration-200;
+    font-family: 'Barlow Condensed', sans-serif;
+    background: linear-gradient(135deg, #ffc45c 0%, #f5a623 40%, #ff7a2f 100%);
+    box-shadow: 0 10px 26px -10px rgb(245 166 35 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn-primary:active:not(:disabled) { transform: translateY(0); filter: brightness(0.98); }
+  .btn-primary:disabled { opacity: 0.38; cursor: not-allowed; box-shadow: none; }
+
+  .btn-secondary {
+    @apply inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-[14px] font-bold uppercase tracking-[0.12em] text-muted transition-colors duration-200;
+    font-family: 'Barlow Condensed', sans-serif;
+    background: rgb(255 255 255 / 0.04);
+    border: 1px solid rgb(255 255 255 / 0.09);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    color: rgb(var(--c-cream));
+    background: rgb(255 255 255 / 0.07);
+    border-color: rgb(255 255 255 / 0.16);
+  }
+
+  .btn-bleu   { background: rgb(var(--c-info) / 0.10);    border: 1px solid rgb(var(--c-info) / 0.24);    color: rgb(var(--c-info)); }
+  .btn-orange { background: rgb(var(--c-warning) / 0.10); border: 1px solid rgb(var(--c-warning) / 0.24); color: rgb(var(--c-warning)); }
+  .btn-vert   { background: rgb(var(--c-success) / 0.10); border: 1px solid rgb(var(--c-success) / 0.24); color: rgb(var(--c-success)); }
+  .btn-rouge  { background: rgb(var(--c-danger) / 0.10);  border: 1px solid rgb(var(--c-danger) / 0.24);  color: rgb(var(--c-danger)); }
+  .btn-bleu:hover, .btn-orange:hover, .btn-vert:hover, .btn-rouge:hover { filter: brightness(1.12); }
+
+  /* ── Badges ───────────────────────────────────────────────────── */
+  .badge-rouge, .badge-orange, .badge-vert, .badge-bleu {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-medium uppercase leading-none tracking-[0.06em];
+  }
+  .badge-rouge  { background: rgb(var(--c-danger) / 0.12);  color: rgb(var(--c-danger));  border: 1px solid rgb(var(--c-danger) / 0.28); }
+  .badge-orange { background: rgb(var(--c-warning) / 0.10); color: rgb(var(--c-warning)); border: 1px solid rgb(var(--c-warning) / 0.28); }
+  .badge-vert   { background: rgb(var(--c-success) / 0.10); color: rgb(var(--c-success)); border: 1px solid rgb(var(--c-success) / 0.26); }
+  .badge-bleu   { background: rgb(var(--c-info) / 0.10);    color: rgb(var(--c-info));    border: 1px solid rgb(var(--c-info) / 0.26); }
+}
+
+/* ── Keyframes (utilisés par les modales / toasts) ─────────────── */
 @keyframes slideDown { from { top: -10px; opacity: 0; } to { top: 20px; opacity: 1; } }
 @keyframes slideUp   { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes fadeIn    { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes fadeIn    { from { opacity: 0; transform: scale(0.96) translateY(4px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+/* ── Accessibilité : réduire les animations ────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

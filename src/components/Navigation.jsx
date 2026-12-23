@@ -1,6 +1,6 @@
 // ============================================================
 // components/Navigation.jsx
-// Barre de navigation en bas de l'écran, toujours visible.
+// Dock de navigation flottant en bas de l'écran.
 // Chaque bouton correspond à un onglet de l'application.
 //
 // Props :
@@ -11,59 +11,61 @@
 //                pour inviter l'utilisateur à le configurer
 // ============================================================
 
+import Icon from "./Icon";
+
 // Liste des onglets de la navigation
-// k = clé interne, i = icône, l = label affiché
+// k = clé interne, icon = icône SVG, l = label affiché
 const ONGLETS = [
-  { k: "tableau", i: "⚡", l: "Tableau"  },
-  { k: "kilom",   i: "📍", l: "Km"       },
-  { k: "pieces",  i: "🔧", l: "Pièces"   },
-  { k: "journal", i: "📋", l: "Journal"  },
-  { k: "config",  i: "✉",  l: "Email"    },
+  { k: "tableau", icon: "gauge",   l: "Tableau" },
+  { k: "kilom",   icon: "pin",     l: "Km"      },
+  { k: "pieces",  icon: "wrench",  l: "Pièces"  },
+  { k: "journal", icon: "journal", l: "Journal" },
+  { k: "config",  icon: "mail",    l: "Email"   },
 ];
 
 export default function Navigation({ vue, setVue, nbUrgent, emailOk }) {
   return (
-    <nav className="fixed bottom-0 left-1/2 -translate-x-1/2
-                    w-full max-w-[480px] z-50
-                    flex gap-1 px-2 pt-2.5 pb-5
-                    bg-[#080A10]/98 border-t border-white/7
-                    backdrop-blur-xl"
-         style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[480px] px-3 pb-3"
+      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+    >
+      <nav
+        aria-label="Navigation principale"
+        className="pointer-events-auto grid grid-cols-5 gap-1 rounded-[22px] border border-white/[0.08] bg-panel/90 p-1.5 shadow-dock backdrop-blur-xl"
+        style={{ fontFamily: "'Barlow Condensed', sans-serif" }}
+      >
+        {ONGLETS.map(({ k, icon, l }) => {
+          const actif = vue === k;
 
-      {ONGLETS.map(({ k, i, l }) => {
-        const actif = vue === k;
+          // Point d'alerte rouge sur l'onglet concerné
+          const afficherPoint = (k === "pieces" && nbUrgent > 0)
+                             || (k === "config" && !emailOk);
 
-        // Détermine si ce bouton doit avoir un point d'alerte rouge
-        const afficherPoint = (k === "pieces" && nbUrgent > 0)
-                           || (k === "config"  && !emailOk);
+          return (
+            <button
+              key={k}
+              onClick={() => setVue(k)}
+              aria-current={actif ? "page" : undefined}
+              className={`relative flex min-h-[52px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-bold uppercase leading-none tracking-[0.08em] transition-all duration-200 ${
+                actif
+                  ? "bg-amber/[0.13] text-amber shadow-[inset_0_0_0_1px_rgb(var(--c-amber)/0.24)]"
+                  : "text-faint hover:bg-white/[0.04] hover:text-muted"
+              }`}
+            >
+              <Icon
+                name={icon}
+                className={`h-[19px] w-[19px] ${actif ? "" : "opacity-85"}`}
+                strokeWidth={actif ? 2.2 : 1.8}
+              />
+              <span>{l}</span>
 
-        return (
-          <button
-            key={k}
-            onClick={() => setVue(k)}
-            className={`relative flex-1 flex flex-col items-center gap-1
-                        rounded-[9px] py-2 text-[10px] font-semibold
-                        uppercase tracking-wider transition-all duration-200
-                        ${actif
-                          ? "bg-white/6 text-[#E0DDD6]"
-                          : "text-[#2E2E3E] hover:text-[#666]"
-                        }`}
-          >
-            {/* Icône */}
-            <span className="text-[18px] leading-none">{i}</span>
-
-            {/* Label */}
-            <span>{l}</span>
-
-            {/* Point d'alerte rouge */}
-            {afficherPoint && (
-              <span className="absolute top-1.5 right-[calc(50%-14px)]
-                               w-1.5 h-1.5 rounded-full bg-[#FF4D4D]
-                               border-[1.5px] border-[#080A10]" />
-            )}
-          </button>
-        );
-      })}
-    </nav>
+              {afficherPoint && (
+                <span className="absolute right-[20%] top-2 h-1.5 w-1.5 rounded-full bg-danger shadow-[0_0_0_2px_rgb(var(--c-panel))]" />
+              )}
+            </button>
+          );
+        })}
+      </nav>
+    </div>
   );
 }

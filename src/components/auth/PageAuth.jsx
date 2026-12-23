@@ -15,12 +15,18 @@
 
 import { useState } from "react";
 import { inscrire, connecter } from "../../lib/supabase";
+import Icon from "../Icon";
 
 // Couleurs disponibles pour les membres
 const COULEURS = [
   "#E8A838", "#E86B8A", "#5BC4BF",
   "#7B8CDE", "#A8E86B", "#E87B5C",
   "#64B4FF", "#C87BE8",
+];
+
+const ONGLETS = [
+  { k: "connexion",   l: "Connexion"   },
+  { k: "inscription", l: "Inscription" },
 ];
 
 export default function PageAuth() {
@@ -79,88 +85,98 @@ export default function PageAuth() {
   }
 
   return (
-    <div className="min-h-screen bg-[#080A10] flex items-center justify-center px-5"
-         style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
+    <div
+      className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10"
+      style={{ fontFamily: "'Barlow Condensed', sans-serif" }}
+    >
+      {/* Halos d'ambiance */}
+      <div className="pointer-events-none absolute -top-36 left-1/2 h-[420px] w-[520px] -translate-x-1/2 rounded-full bg-amber/[0.11] blur-[110px]" />
+      <div className="pointer-events-none absolute -bottom-40 right-[-120px] h-[360px] w-[420px] rounded-full bg-info/[0.06] blur-[110px]" />
 
-      <div className="w-full max-w-[400px]">
+      <div className="relative w-full max-w-[400px]">
 
-        {/* Logo / Titre */}
-        <div className="text-center mb-8">
-          <div className="text-5xl mb-3">🚗</div>
-          <h1 className="text-[28px] font-extrabold tracking-[3px] uppercase text-[#E0DDD6]">
-            CarMileAge
+        {/* ── Marque ──────────────────────────────────────────────── */}
+        <div className="mb-8 flex flex-col items-center text-center">
+          <div
+            className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[#1a1208] shadow-glow"
+            style={{ background: "linear-gradient(135deg,#ffc45c 0%,#f5a623 45%,#ff7a2f 100%)" }}
+          >
+            <Icon name="gauge" className="h-8 w-8" strokeWidth={2.1} />
+          </div>
+          <h1 className="text-[34px] font-extrabold uppercase leading-none tracking-[0.08em] text-cream">
+            Car<span className="text-amber">MileAge</span>
           </h1>
-          <p className="text-[11px] text-[#3A3A4A] mt-1 tracking-wider"
-             style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-            SUIVI D'ENTRETIEN FAMILIAL
+          <p className="mt-2.5 font-mono text-[11px] tracking-[0.08em] text-muted">
+            Le carnet d'entretien de la famille
           </p>
         </div>
 
-        {/* Onglets Connexion / Inscription */}
-        <div className="flex bg-white/[0.04] rounded-xl p-1 mb-6
-                        border border-white/7">
-          {[
-            { k: "connexion",  l: "Connexion"   },
-            { k: "inscription",l: "Inscription" },
-          ].map(({ k, l }) => (
-            <button
-              key={k}
-              onClick={() => { setMode(k); setErreur(""); }}
-              className={`flex-1 py-2 rounded-[9px] text-[15px] font-bold
-                          tracking-wider transition-all cursor-pointer border-none
-                          ${mode === k
-                            ? "bg-white/8 text-[#E0DDD6]"
-                            : "text-[#444] hover:text-[#666]"
-                          }`}
-            >
-              {l}
-            </button>
-          ))}
+        {/* ── Onglets Connexion / Inscription ─────────────────────── */}
+        <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-white/[0.07] bg-panel/80 p-1">
+          {ONGLETS.map(({ k, l }) => {
+            const actif = mode === k;
+            return (
+              <button
+                key={k}
+                onClick={() => { setMode(k); setErreur(""); }}
+                aria-pressed={actif}
+                className={`cursor-pointer rounded-xl border-0 py-2.5 text-[14px] font-bold uppercase tracking-[0.12em] transition-all duration-200 ${
+                  actif
+                    ? "bg-amber/[0.14] text-amber shadow-[inset_0_0_0_1px_rgb(var(--c-amber)/0.28)]"
+                    : "bg-transparent text-faint hover:text-muted"
+                }`}
+              >
+                {l}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Formulaire */}
-        <div className="bg-white/[0.04] border border-white/7 rounded-2xl p-5"
-             onKeyDown={handleKeyDown}>
+        {/* ── Formulaire ──────────────────────────────────────────── */}
+        <div className="card rounded-3xl p-5 sm:p-6" onKeyDown={handleKeyDown}>
 
           {/* Prénom (inscription seulement) */}
           {mode === "inscription" && (
-            <div className="flex flex-col gap-1 mb-4">
-              <label className="input-label">VOTRE PRÉNOM</label>
+            <div className="mb-4">
+              <label className="input-label mb-1.5">Votre prénom</label>
               <input
                 type="text"
                 placeholder="ex : Karim"
                 value={nom}
                 onChange={e => setNom(e.target.value)}
                 className="input-style"
+                autoComplete="given-name"
               />
             </div>
           )}
 
           {/* Couleur (inscription seulement) */}
           {mode === "inscription" && (
-            <div className="flex flex-col gap-2 mb-4">
-              <label className="input-label">VOTRE COULEUR</label>
-              <div className="flex gap-2 flex-wrap">
-                {COULEURS.map(c => (
-                  <button
-                    key={c}
-                    onClick={() => setCouleur(c)}
-                    className="w-8 h-8 rounded-full cursor-pointer transition-all
-                               border-2 border-transparent"
-                    style={{
-                      background:   c,
-                      borderColor:  couleur === c ? "#E0DDD6" : "transparent",
-                      transform:    couleur === c ? "scale(1.2)" : "scale(1)",
-                    }}
-                  />
-                ))}
+            <div className="mb-4">
+              <label className="input-label mb-2">Votre couleur</label>
+              <div className="flex flex-wrap gap-2.5">
+                {COULEURS.map(c => {
+                  const actif = couleur === c;
+                  return (
+                    <button
+                      key={c}
+                      onClick={() => setCouleur(c)}
+                      aria-label={`Choisir la couleur ${c}`}
+                      aria-pressed={actif}
+                      className={`h-8 w-8 cursor-pointer rounded-full border-0 transition-all duration-200 ${
+                        actif ? "scale-110 ring-2 ring-cream/85 ring-offset-2 ring-offset-panel" : "opacity-75 hover:scale-105 hover:opacity-100"
+                      }`}
+                      style={{ background: c }}
+                    />
+                  );
+                })}
               </div>
             </div>
           )}
 
           {/* Email */}
-          <div className="flex flex-col gap-1 mb-4">
-            <label className="input-label">EMAIL</label>
+          <div className="mb-4">
+            <label className="input-label mb-1.5">Email</label>
             <input
               type="email"
               placeholder="votre@email.com"
@@ -172,8 +188,8 @@ export default function PageAuth() {
           </div>
 
           {/* Mot de passe */}
-          <div className="flex flex-col gap-1 mb-4">
-            <label className="input-label">MOT DE PASSE</label>
+          <div className="mb-4">
+            <label className="input-label mb-1.5">Mot de passe</label>
             <input
               type="password"
               placeholder="minimum 6 caractères"
@@ -185,8 +201,8 @@ export default function PageAuth() {
           </div>
 
           {/* Code famille */}
-          <div className="flex flex-col gap-1 mb-2">
-            <label className="input-label">CODE FAMILLE</label>
+          <div className="mb-2">
+            <label className="input-label mb-1.5">Code famille</label>
             <input
               type="text"
               placeholder="ex : BENALI2024"
@@ -198,19 +214,18 @@ export default function PageAuth() {
           </div>
 
           {/* Explication du code famille */}
-          <p className="text-[10px] text-[#3A3A4A] mb-4 leading-relaxed"
-             style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+          <p className="mb-4 text-[11px] leading-relaxed text-faint">
             {mode === "inscription"
-              ? "Choisissez un code unique pour votre famille (ex: NOM+ANNÉE). Tous les membres utiliseront ce même code."
+              ? "Choisissez un code unique pour votre famille (ex : NOM + ANNÉE). Tous les membres utiliseront ce même code."
               : "Utilisez le même code que les autres membres de votre famille."
             }
           </p>
 
           {/* Message d'erreur */}
           {erreur && (
-            <div className="bg-[#FF4D4D]/10 border border-[#FF4D4D]/20 rounded-xl
-                            px-4 py-3 mb-4 text-[13px] text-[#FF4D4D] leading-relaxed">
-              {erreur}
+            <div className="mb-4 flex items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-3 text-[13px] leading-snug text-danger">
+              <Icon name="alert" className="mt-px h-4 w-4 shrink-0" />
+              <span>{erreur}</span>
             </div>
           )}
 
@@ -218,7 +233,7 @@ export default function PageAuth() {
           <button
             onClick={handleSoumettre}
             disabled={chargement}
-            className="btn-primary w-full disabled:opacity-40 disabled:cursor-not-allowed"
+            className="btn-primary w-full"
           >
             {chargement
               ? "Chargement…"
@@ -228,8 +243,8 @@ export default function PageAuth() {
         </div>
 
         {/* Note de sécurité */}
-        <p className="text-center text-[9px] text-[#2E2E3E] mt-4 leading-relaxed"
-           style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+        <p className="mt-5 flex items-center justify-center gap-1.5 font-mono text-[10px] text-faint">
+          <Icon name="lock" className="h-3 w-3" />
           Données sécurisées par Supabase · Auth JWT
         </p>
       </div>
