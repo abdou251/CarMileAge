@@ -20,14 +20,23 @@
 import { useState } from "react";
 import { ICONES_DISPONIBLES } from "../constants";
 import PieceCard from "./PieceCard";
+import Icon from "./Icon";
 
-// Options de filtre
+// Options de filtre (dot = pastille de couleur du statut)
 const FILTRES = [
-  { k: "tous",    l: "Toutes"     },
-  { k: "urgent",  l: "⚠ Urgentes" },
-  { k: "bientot", l: "↑ Bientôt"  },
-  { k: "ok",      l: "✓ OK"       },
+  { k: "tous",    l: "Toutes",   dot: null         },
+  { k: "urgent",  l: "Urgentes", dot: "bg-danger"  },
+  { k: "bientot", l: "Bientôt",  dot: "bg-warning" },
+  { k: "ok",      l: "OK",       dot: "bg-success" },
 ];
+
+// Indique si un statut appartient à un filtre ("inconnu" est rangé sous OK)
+function correspond(filtre, statut) {
+  if (filtre === "urgent")  return statut === "urgent";
+  if (filtre === "bientot") return statut === "bientot";
+  if (filtre === "ok")      return statut === "ok" || statut === "inconnu";
+  return true;
+}
 
 export default function VuePieces({
   pieces, rempl, calculerStatut,
@@ -42,14 +51,10 @@ export default function VuePieces({
   const [intKm,  setIntKm]  = useState(10000);
   const [intMois,setIntMois] = useState(12);
 
-  // Filtrage des pièces selon le filtre actif
-  const piecesFiltrees = pieces.filter(p => {
-    const s = calculerStatut(p).statut;
-    if (filtre === "urgent")  return s === "urgent";
-    if (filtre === "bientot") return s === "bientot";
-    if (filtre === "ok")      return s === "ok" || s === "inconnu";
-    return true;
-  });
+  // Filtrage des pièces selon le filtre actif + compteurs des filtres
+  const statuts = pieces.map(p => calculerStatut(p).statut);
+  const piecesFiltrees = pieces.filter((_, i) => correspond(filtre, statuts[i]));
+  const compter = k => statuts.filter(s => correspond(k, s)).length;
 
   function handleAjouter() {
     if (!nom.trim()) return;
@@ -60,59 +65,66 @@ export default function VuePieces({
   }
 
   return (
-    <div className="p-5" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
+    <div className="px-4 pb-2 pt-4 sm:px-5" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
 
       {/* En-tête + bouton Ajouter */}
-      <div className="flex items-center justify-between mb-3.5">
-        <div>
-          <div className="text-[21px] font-extrabold tracking-tight text-[#E0DDD6]">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-[24px] font-extrabold leading-none tracking-tight text-cream">
             Pièces & entretien
-          </div>
-          <p className="text-[9px] text-[#2E2E3E] tracking-[2px] uppercase mt-0.5"
-             style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+          </h1>
+          <p className="eyebrow mt-2">
             {pieces.length} PIÈCES SUIVIES
           </p>
         </div>
         <button
           onClick={() => setShowForm(v => !v)}
-          className="px-3 py-1.5 rounded-[9px] text-[14px] font-bold
-                     tracking-wider cursor-pointer transition-colors"
-          style={{
-            background:   showForm ? "rgba(232,168,56,.11)" : "rgba(255,255,255,.05)",
-            border:       `1px solid ${showForm ? "rgba(232,168,56,.26)" : "rgba(255,255,255,.09)"}`,
-            color:        showForm ? "#E8A838" : "#666",
-          }}
+          aria-expanded={showForm}
+          className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-[14px] font-bold tracking-wider transition-colors duration-200 ${
+            showForm
+              ? "border-white/10 bg-white/[0.04] text-muted hover:bg-white/[0.07] hover:text-cream"
+              : "border-amber/30 bg-amber/10 text-amber hover:bg-amber/[0.16]"
+          }`}
         >
-          {showForm ? "✕ Annuler" : "+ Ajouter"}
+          <Icon name={showForm ? "x" : "plus"} className="h-4 w-4" strokeWidth={2.2} />
+          {showForm ? "Annuler" : "Ajouter"}
         </button>
       </div>
 
       {/* ── Formulaire d'ajout ─────────────────────────────────────── */}
       {showForm && (
-        <div className="bg-white/[0.04] border border-white/7 rounded-2xl p-4 mb-3.5">
+        <div className="card mb-4 animate-fadeIn p-4 sm:p-5">
 
-          <p className="input-label mb-2">ICÔNE</p>
           {/* Grille de sélection d'icônes */}
-          <div className="flex flex-wrap gap-1.5 mb-3">
-            {ICONES_DISPONIBLES.map(ic => (
-              <button
-                key={ic}
-                onClick={() => setIcone(ic)}
-                className="text-[18px] p-1.5 rounded-[7px] cursor-pointer transition-all"
-                style={{
-                  border:     `1px solid ${icone === ic ? "rgba(232,168,56,.42)" : "rgba(255,255,255,.07)"}`,
-                  background: icone === ic ? "rgba(232,168,56,.09)" : "rgba(255,255,255,.03)",
-                }}
-              >
-                {ic}
-              </button>
-            ))}
+          <div className="mb-4">
+            <p className="input-label mb-2">ICÔNE</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Icône de la pièce">
+              {ICONES_DISPONIBLES.map(ic => {
+                const actif = icone === ic;
+                return (
+                  <button
+                    key={ic}
+                    onClick={() => setIcone(ic)}
+                    aria-label={`Choisir l'icône ${ic}`}
+                    aria-pressed={actif}
+                    className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border text-[18px] leading-none transition-all duration-200 ${
+                      actif
+                        ? "border-amber/60 bg-amber/[0.14] shadow-[0_0_0_3px_rgb(var(--c-amber)/0.12)]"
+                        : "border-white/[0.07] bg-white/[0.03] hover:border-white/15 hover:bg-white/[0.06]"
+                    }`}
+                  >
+                    {ic}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Nom */}
-          <div className="flex flex-col gap-1 mb-3">
-            <label className="input-label">NOM DE LA PIÈCE</label>
+          <div className="mb-4">
+            <label htmlFor="piece-nom" className="input-label mb-1.5">NOM DE LA PIÈCE</label>
             <input
+              id="piece-nom"
               type="text"
               placeholder="ex : Filtre à huile"
               value={nom}
@@ -122,10 +134,11 @@ export default function VuePieces({
           </div>
 
           {/* Intervalles */}
-          <div className="flex gap-2.5 mb-4">
-            <div className="flex-1 flex flex-col gap-1">
-              <label className="input-label">INTERVALLE (KM)</label>
+          <div className="mb-5 grid grid-cols-2 items-end gap-3">
+            <div className="min-w-0">
+              <label htmlFor="piece-int-km" className="input-label mb-1.5">INTERVALLE (KM)</label>
               <input
+                id="piece-int-km"
                 type="number"
                 value={intKm}
                 onChange={e => setIntKm(e.target.value)}
@@ -133,9 +146,10 @@ export default function VuePieces({
                 className="input-style"
               />
             </div>
-            <div className="flex-1 flex flex-col gap-1">
-              <label className="input-label">INTERVALLE (MOIS)</label>
+            <div className="min-w-0">
+              <label htmlFor="piece-int-mois" className="input-label mb-1.5">INTERVALLE (MOIS)</label>
               <input
+                id="piece-int-mois"
                 type="number"
                 value={intMois}
                 onChange={e => setIntMois(e.target.value)}
@@ -145,40 +159,50 @@ export default function VuePieces({
             </div>
           </div>
 
-          <button
-            onClick={handleAjouter}
-            disabled={!nom.trim()}
-            className="btn-primary w-full disabled:opacity-30 disabled:cursor-not-allowed"
-          >
+          <button onClick={handleAjouter} disabled={!nom.trim()} className="btn-primary">
             Ajouter la pièce
           </button>
         </div>
       )}
 
       {/* ── Filtres ────────────────────────────────────────────────── */}
-      <div className="flex gap-1.5 mb-3.5 flex-wrap">
-        {FILTRES.map(({ k, l }) => (
-          <button
-            key={k}
-            onClick={() => setFiltre(k)}
-            className={`px-3 py-1.5 rounded-full text-[13px] font-semibold
-                        cursor-pointer transition-colors
-                        ${filtre === k
-                          ? "bg-white/8 text-[#E0DDD6] border border-white/15"
-                          : "bg-white/[0.03] text-[#444] border border-white/7"
-                        }`}
-          >
-            {l}
-          </button>
-        ))}
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filtrer les pièces">
+        {FILTRES.map(({ k, l, dot }) => {
+          const actif = filtre === k;
+          return (
+            <button
+              key={k}
+              onClick={() => setFiltre(k)}
+              aria-pressed={actif}
+              className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold tracking-[0.02em] transition-colors duration-200 ${
+                actif
+                  ? "border-transparent bg-amber/[0.13] text-amber shadow-[inset_0_0_0_1px_rgb(var(--c-amber)/0.3)]"
+                  : "border-white/[0.07] bg-white/[0.03] text-muted hover:bg-white/[0.06] hover:text-cream"
+              }`}
+            >
+              {dot && <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />}
+              {l}
+              <span className={`font-mono text-[11px] tabular-nums ${actif ? "text-amber" : "text-faint"}`}>
+                {compter(k)}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* ── Liste des pièces filtrées ──────────────────────────────── */}
       {piecesFiltrees.length === 0 ? (
-        <div className="text-center py-9 text-[#222]">
-          <div className="text-[32px] mb-2">✅</div>
-          <p className="text-[14px] leading-relaxed">
+        <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.015] px-5 py-8 text-center">
+          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.03] text-faint">
+            <Icon name="wrench" className="h-5 w-5" />
+          </div>
+          <p className="text-[15px] font-bold text-muted">
             Aucune pièce dans cette catégorie.
+          </p>
+          <p className="mx-auto mt-1 max-w-[250px] text-[13px] leading-snug text-faint">
+            {pieces.length === 0
+              ? "Ajoutez une première pièce pour suivre son entretien."
+              : "Choisissez un autre filtre pour voir vos pièces."}
           </p>
         </div>
       ) : (

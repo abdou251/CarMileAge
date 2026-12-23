@@ -205,7 +205,7 @@ export function useAppState() {
       delete ns[piece.id + "_bientot"];
       notifSentRef.current = ns;
 
-      showToast(`${piece.nom} remplacé(e) ✓`);
+      showToast(`${piece.nom} remplacé(e)`);
     } catch (err) {
       showToast("Erreur lors de la sauvegarde", "err");
       chargerRemplacements(familleId).then(setRempl); // Rollback
@@ -251,7 +251,7 @@ export function useAppState() {
     try {
       await sauvegarderConfigEmail(familleId, nouvelleConfig);
       setConfig(nouvelleConfig);
-      showToast("Configuration sauvegardée ✓");
+      showToast("Configuration sauvegardée");
     } catch (err) {
       showToast("Erreur lors de la sauvegarde", "err");
     }
@@ -313,7 +313,7 @@ async function _checkAndNotify(manual, cfg, pieces, rempl, kmActuel, notifSentRe
     if (cfg.notifBientot && s === "bientot" && !notifSentRef.current[p.id + "_bientot"]) return true;
     return false;
   });
-  if (cibles.length === 0) { if (manual) showToast("Aucune nouvelle alerte à envoyer ✓"); return; }
+  if (cibles.length === 0) { if (manual) showToast("Aucune nouvelle alerte à envoyer"); return; }
 
   setEmailStatus("sending");
   try {
@@ -349,7 +349,7 @@ async function _checkAndNotify(manual, cfg, pieces, rempl, kmActuel, notifSentRe
     notifSentRef.current = ns;
 
     setEmailStatus("ok");
-    showToast(`Email envoyé à ${cfg.emailTo} ✓`);
+    showToast(`Email envoyé à ${cfg.emailTo}`);
     setTimeout(() => setEmailStatus(null), 4000);
   } catch (err) {
     console.error(err);

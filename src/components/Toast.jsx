@@ -12,6 +12,8 @@
 // Le composant n'affiche rien si toast est null.
 // ============================================================
 
+import Icon from "./Icon";
+
 export default function Toast({ toast }) {
   // Si pas de toast, on n'affiche rien du tout
   if (!toast) return null;
@@ -19,17 +21,24 @@ export default function Toast({ toast }) {
   const estErreur = toast.type === "err";
 
   return (
+    // w-max : sans lui, left-1/2 limiterait la largeur à la moitié de l'écran
     <div
-      className={`fixed top-5 left-1/2 -translate-x-1/2 z-[999]
-                  px-4 py-2.5 rounded-full whitespace-nowrap max-w-[92vw]
-                  text-[10px] tracking-wider animate-[slideDown_0.3s_ease]
-                  ${estErreur
-                    ? "bg-[#FF4D4D]/11 border border-[#FF4D4D]/20 text-[#FF4D4D]"
-                    : "bg-[#4DFF9B]/11 border border-[#4DFF9B]/20 text-[#4DFF9B]"
-                  }`}
-      style={{ fontFamily: "'JetBrains Mono', monospace" }}
+      role={estErreur ? "alert" : "status"}
+      className={`fixed left-1/2 top-5 z-[999] flex w-max max-w-[92vw] -translate-x-1/2 animate-slideDown items-center gap-2.5 rounded-2xl border bg-raised/95 px-4 py-3 shadow-xl backdrop-blur-xl ${
+        estErreur ? "border-danger/30" : "border-success/25"
+      }`}
+      style={{ fontFamily: "'Barlow Condensed', sans-serif" }}
     >
-      {toast.msg}
+      <span
+        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+          estErreur ? "bg-danger/15 text-danger" : "bg-success/15 text-success"
+        }`}
+      >
+        <Icon name={estErreur ? "alert" : "check"} className="h-3.5 w-3.5" strokeWidth={2.4} />
+      </span>
+      <span className="min-w-0 break-words text-[12.5px] font-medium leading-snug tracking-wide text-cream">
+        {toast.msg}
+      </span>
     </div>
   );
 }

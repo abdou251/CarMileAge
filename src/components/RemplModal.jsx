@@ -13,6 +13,7 @@
 import { useState, useEffect } from "react";
 import { today } from "../utils";
 import MembreSelector from "./MembreSelector";
+import Icon from "./Icon";
 import { MEMBRES } from "../constants";
 
 export default function RemplModal({ piece, kmActuel, onConfirm, onClose }) {
@@ -44,44 +45,57 @@ export default function RemplModal({ piece, kmActuel, onConfirm, onClose }) {
   return (
     // Overlay sombre — clic dessus ferme la modale
     <div
-      className="fixed inset-0 z-[200] flex items-end justify-center bg-black/80"
+      className="fixed inset-0 z-[200] flex items-end justify-center bg-black/70 backdrop-blur-sm"
       onClick={e => e.target === e.currentTarget && onClose()}
     >
       {/* Tiroir */}
-      <div className="bg-[#0F1220] rounded-t-[22px] w-full max-w-[480px]
-                      border-t border-white/9 px-5 pt-6 pb-8
-                      animate-[slideUp_0.25s_ease]"
-           style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="rempl-titre"
+        className="max-h-[92vh] w-full max-w-[480px] animate-[slideUp_0.25s_ease] overflow-y-auto rounded-t-[26px] border-t border-white/[0.1] bg-panel px-5 pb-7 pt-3"
+        style={{ fontFamily: "'Barlow Condensed', sans-serif" }}
+      >
+        {/* Poignée */}
+        <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/15" aria-hidden="true" />
 
-        {/* Titre avec icône */}
-        <div className="flex items-center gap-2 text-[19px] font-extrabold
-                        text-[#E0DDD6] tracking-wide mb-4">
-          <span>{piece.icone}</span>
-          <span>Remplacer — {piece.nom}</span>
+        {/* En-tête : icône + nom + fermeture */}
+        <div className="mb-5 flex items-center gap-3">
+          <div className="icon-tile">{piece.icone || "🔧"}</div>
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow">Remplacement</p>
+            <h2 id="rempl-titre" className="mt-1 break-words text-[20px] font-bold leading-tight text-cream">
+              {piece.nom}
+            </h2>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Fermer"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center self-start rounded-full border border-white/[0.06] bg-white/[0.04] text-muted transition-colors duration-200 hover:bg-white/[0.08] hover:text-cream"
+          >
+            <Icon name="x" className="h-4 w-4" strokeWidth={2} />
+          </button>
         </div>
 
         {/* Sélection du membre */}
-        <p className="text-[9px] text-[#2E2E3E] tracking-[2px] uppercase mb-3"
-           style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-          QUI A EFFECTUÉ LE REMPLACEMENT ?
-        </p>
+        <p className="eyebrow mb-2.5">QUI A EFFECTUÉ LE REMPLACEMENT ?</p>
         <MembreSelector valeur={rMembre} onChange={setRMembre} />
 
         {/* Date + Kilométrage côte à côte */}
-        <div className="flex gap-2.5 mb-3">
-          <div className="flex-1 flex flex-col gap-1">
-            <label className="text-[9px] text-[#2E2E3E] tracking-widest uppercase"
-                   style={{ fontFamily: "'JetBrains Mono', monospace" }}>Date</label>
+        <div className="mb-4 grid grid-cols-2 items-end gap-3">
+          <div className="min-w-0">
+            <label htmlFor="rempl-date" className="input-label mb-1.5">Date</label>
             <input
+              id="rempl-date"
               type="date" value={rDate}
               onChange={e => setRDate(e.target.value)}
               className="input-style"
             />
           </div>
-          <div className="flex-1 flex flex-col gap-1">
-            <label className="text-[9px] text-[#2E2E3E] tracking-widest uppercase"
-                   style={{ fontFamily: "'JetBrains Mono', monospace" }}>Kilométrage</label>
+          <div className="min-w-0">
+            <label htmlFor="rempl-km" className="input-label mb-1.5">Kilométrage</label>
             <input
+              id="rempl-km"
               type="number" value={rKm}
               onChange={e => setRKm(e.target.value)}
               className="input-style"
@@ -90,24 +104,24 @@ export default function RemplModal({ piece, kmActuel, onConfirm, onClose }) {
         </div>
 
         {/* Note optionnelle */}
-        <div className="flex flex-col gap-1 mb-4">
-          <label className="text-[9px] text-[#2E2E3E] tracking-widest uppercase"
-                 style={{ fontFamily: "'JetBrains Mono', monospace" }}>Note (optionnel)</label>
+        <div className="mb-5">
+          <label htmlFor="rempl-note" className="input-label mb-1.5">Note (optionnel)</label>
           <textarea
+            id="rempl-note"
             value={rNote} onChange={e => setRNote(e.target.value)}
             placeholder="ex : garage Slim, 4 500 DA..."
-            className="input-style resize-none h-14 text-sm"
-            style={{ fontFamily: "'Barlow Condensed', sans-serif" }}
+            className="input-style block h-20 resize-none"
           />
         </div>
 
         {/* Bouton confirmer */}
-        <button onClick={handleConfirm} className="btn-primary w-full">
-          ✓ Confirmer le remplacement
+        <button onClick={handleConfirm} className="btn-primary">
+          <Icon name="check" className="h-[18px] w-[18px] shrink-0" strokeWidth={2.6} />
+          Confirmer le remplacement
         </button>
 
         {/* Bouton annuler */}
-        <button onClick={onClose} className="btn-secondary w-full mt-2">
+        <button onClick={onClose} className="btn-secondary mt-2.5">
           Annuler
         </button>
       </div>

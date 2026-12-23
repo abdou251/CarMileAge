@@ -11,37 +11,42 @@
 
 import { fmtDate } from "../utils";
 import { COULEURS_MEMBRES } from "../constants";
+import Icon from "./Icon";
 
 export default function VueJournal({ journal, onSupprimer }) {
   return (
-    <div className="p-5" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
+    <div className="px-4 pb-2 pt-4 sm:px-5" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
 
       {/* Titre */}
-      <div className="text-[21px] font-extrabold tracking-tight text-[#E0DDD6] mb-1">
+      <h1 className="text-[24px] font-extrabold leading-none tracking-tight text-cream">
         Journal d'activité
-      </div>
-      <p className="text-[9px] text-[#2E2E3E] tracking-[2px] uppercase mb-4"
-         style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+      </h1>
+      <p className="eyebrow mb-4 mt-2">
         {journal.length} ENTRÉE{journal.length !== 1 ? "S" : ""}
       </p>
 
       {/* Liste vide */}
       {journal.length === 0 ? (
-        <div className="text-center py-9 text-[#222]">
-          <div className="text-[32px] mb-2">📋</div>
-          <p className="text-[14px] leading-relaxed">
-            Aucune activité enregistrée.
+        <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.015] px-5 py-8 text-center">
+          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.03] text-faint">
+            <Icon name="journal" className="h-5 w-5" />
+          </div>
+          <p className="text-[15px] font-bold text-muted">Aucune activité enregistrée.</p>
+          <p className="mx-auto mt-1 max-w-[250px] text-[13px] leading-snug text-faint">
+            Les relevés de kilométrage et les remplacements apparaîtront ici.
           </p>
         </div>
       ) : (
         // Liste des entrées
-        journal.map(e => (
-          <EntreeJournal
-            key={e.id}
-            entree={e}
-            onSupprimer={() => onSupprimer(e.id)}
-          />
-        ))
+        <div className="divide-y divide-white/[0.05] overflow-hidden rounded-2xl border border-white/[0.07] bg-panel px-4">
+          {journal.map(e => (
+            <EntreeJournal
+              key={e.id}
+              entree={e}
+              onSupprimer={() => onSupprimer(e.id)}
+            />
+          ))}
+        </div>
       )}
     </div>
   );
@@ -50,74 +55,73 @@ export default function VueJournal({ journal, onSupprimer }) {
 // ── Composant pour une entrée du journal ────────────────────────────────────
 function EntreeJournal({ entree: e, onSupprimer }) {
   const estKm = e.type === "km";
+  const titre = estKm ? "Kilométrage" : e.pieceNom;
+  const delta = estKm && e.ancien != null ? e.km - e.ancien : null;
 
   return (
-    <div className="flex items-start gap-2.5 py-3 border-b border-white/[0.05]">
+    <div className="flex items-start gap-3 py-3.5">
 
       {/* Icône de type d'action */}
       <div
-        className="w-[33px] h-[33px] rounded-[9px] flex items-center
-                   justify-center text-[15px] shrink-0"
-        style={{
-          background: estKm
-            ? "rgba(255,255,255,0.04)"
-            : "rgba(77,255,155,0.07)",
-        }}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] border text-[16px] leading-none ${
+          estKm
+            ? "border-white/[0.06] bg-white/[0.04] text-muted"
+            : "border-success/20 bg-success/[0.07]"
+        }`}
       >
-        {estKm ? "📍" : (e.icone || "🔧")}
+        {estKm ? <Icon name="pin" className="h-4 w-4" /> : (e.icone || "🔧")}
       </div>
 
       {/* Contenu */}
-      <div className="flex-1">
-        {/* Titre de l'action */}
-        <div className="text-[15px] font-bold tracking-tight text-[#E0DDD6]">
-          {estKm ? "Kilométrage" : e.pieceNom}
+      <div className="min-w-0 flex-1">
+        <div className="break-words text-[15.5px] font-bold leading-tight text-cream">
+          {titre}
         </div>
 
         {/* Métadonnées */}
-        <div className="text-[9px] text-[#2E2E3E] mt-1 leading-relaxed"
-             style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-          {fmtDate(e.date)} ·{" "}
+        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-[10px] leading-snug text-faint">
+          <span>{fmtDate(e.date)}</span>
+          <span className="text-white/20">·</span>
           {/* Nom du membre en couleur */}
-          <span style={{ color: COULEURS_MEMBRES[e.membre] || "#888" }}>
+          <span style={{ color: COULEURS_MEMBRES[e.membre] || "rgb(var(--c-muted))" }}>
             {e.membre}
           </span>
-          {/* Affiche le delta km pour les entrées de type kilométrage */}
-          {estKm && e.ancien != null
-            ? ` · +${(e.km - e.ancien).toLocaleString("fr-FR")} km`
-            : ""}
+          {/* Delta km pour les entrées de type kilométrage */}
+          {delta != null && (
+            <span className="whitespace-nowrap rounded-full border border-success/20 bg-success/10 px-1.5 py-0.5 font-medium leading-none text-success">
+              +{delta.toLocaleString("fr-FR")} km
+            </span>
+          )}
           {/* Tag pour les remplacements */}
-          {!estKm ? " · Remplacement" : ""}
+          {!estKm && (
+            <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 leading-none text-muted">
+              Remplacement
+            </span>
+          )}
         </div>
 
         {/* Note si présente */}
         {e.note && (
-          <div className="text-[12px] text-[#3A3A4A] mt-0.5 italic">
+          <div className="mt-1.5 break-words text-[13px] italic leading-snug text-muted">
             {e.note}
           </div>
         )}
       </div>
 
       {/* Kilométrage + bouton supprimer */}
-      <div className="flex items-center gap-1.5">
-        <div className="text-right">
-          <div className="text-[13px] text-[#E0DDD6]"
-               style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="whitespace-nowrap text-right font-mono">
+          <div className="text-[13px] font-medium leading-tight tabular-nums text-cream">
             {e.km.toLocaleString("fr-FR")}
           </div>
-          <div className="text-[9px] text-[#2E2E3E]"
-               style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-            KM
-          </div>
+          <div className="mt-0.5 text-[10px] leading-none tracking-[0.1em] text-faint">KM</div>
         </div>
-        {/* Bouton suppression */}
         <button
           onClick={onSupprimer}
-          className="text-[#FF4D4D]/28 text-[13px] px-1 py-1
-                     hover:text-[#FF4D4D] transition-colors cursor-pointer
-                     bg-transparent border-none"
+          aria-label={`Supprimer l'entrée ${titre} du ${fmtDate(e.date)}`}
+          className="-mr-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] border border-transparent bg-transparent text-faint transition-colors duration-200 hover:border-danger/25 hover:bg-danger/10 hover:text-danger"
         >
-          ✕
+          <Icon name="trash" className="h-4 w-4" />
         </button>
       </div>
     </div>

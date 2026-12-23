@@ -20,48 +20,48 @@
 //   />
 // ============================================================
 
+import Icon from "./Icon";
+
 export default function ConfirmModal({ ouvert, titre, message, onOui, onNon }) {
   if (!ouvert) return null;
 
   return (
     // Fond semi-transparent derrière la boîte
-    <div className="fixed inset-0 z-[300] flex items-center justify-center
-                    bg-black/80 px-5">
-      <div className="bg-[#0F1220] border border-[#FF4D4D]/20 rounded-2xl
-                      p-6 max-w-[280px] w-full text-center
-                      animate-[fadeIn_0.2s_ease]"
-           style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/70 px-5 backdrop-blur-sm">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-titre"
+        aria-describedby="confirm-message"
+        className="w-full max-w-[320px] animate-fadeIn rounded-3xl border border-white/[0.08] bg-panel p-6 text-center"
+        style={{ fontFamily: "'Barlow Condensed', sans-serif" }}
+      >
+        {/* Icône d'alerte */}
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-danger/25 bg-danger/10 text-danger">
+          <Icon name="alert" className="h-[22px] w-[22px]" />
+        </div>
 
         {/* Titre */}
-        <h3 className="text-[18px] font-extrabold text-[#E0DDD6] mb-1.5 tracking-wide">
+        <h2 id="confirm-titre" className="mb-1.5 text-[19px] font-extrabold leading-tight text-cream">
           {titre}
-        </h3>
+        </h2>
 
         {/* Description */}
-        <p className="text-[13px] text-[#555] mb-4 leading-relaxed">
+        <p id="confirm-message" className="mb-5 text-[13.5px] leading-relaxed text-muted">
           {message}
         </p>
 
         {/* Boutons */}
-        <div className="flex gap-2">
+        <div className="flex gap-2.5">
           {/* Annuler */}
-          <button
-            onClick={onNon}
-            className="flex-1 py-2.5 rounded-[9px] text-[14px] font-bold
-                       tracking-wider text-[#555] cursor-pointer
-                       bg-white/5 border border-white/10
-                       hover:text-[#888] transition-colors"
-          >
+          <button onClick={onNon} className="btn-secondary min-w-0 flex-1">
             Annuler
           </button>
 
           {/* Confirmer (destructif) */}
           <button
             onClick={onOui}
-            className="flex-1 py-2.5 rounded-[9px] text-[14px] font-bold
-                       tracking-wider text-[#FF4D4D] cursor-pointer
-                       bg-[#FF4D4D]/9 border border-[#FF4D4D]/22
-                       hover:bg-[#FF4D4D]/15 transition-colors"
+            className="min-w-0 flex-1 cursor-pointer rounded-xl border border-danger/30 bg-danger/[0.12] px-3 py-3 text-[14px] font-bold uppercase tracking-[0.12em] text-danger transition-colors duration-200 hover:bg-danger/[0.18]"
           >
             Supprimer
           </button>

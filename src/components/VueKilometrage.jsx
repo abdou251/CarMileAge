@@ -13,6 +13,7 @@ import { useState } from "react";
 import { today } from "../utils";
 import { MEMBRES } from "../constants";
 import MembreSelector from "./MembreSelector";
+import Icon from "./Icon";
 
 export default function VueKilometrage({ kmActuel, onEnregistrer }) {
   // État local du formulaire
@@ -31,32 +32,29 @@ export default function VueKilometrage({ kmActuel, onEnregistrer }) {
   }
 
   return (
-    <div className="p-5" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
+    <div className="px-4 pb-2 pt-4 sm:px-5" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
 
       {/* Titre */}
-      <div className="text-[21px] font-extrabold tracking-tight text-[#E0DDD6] mb-1">
+      <h1 className="text-[24px] font-extrabold leading-none tracking-tight text-cream">
         Enregistrer le kilométrage
-      </div>
-      <p className="text-[9px] text-[#2E2E3E] tracking-[2px] uppercase mb-4"
-         style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+      </h1>
+      <p className="eyebrow mb-4 mt-2">
         ACTUEL : {kmActuel.toLocaleString("fr-FR")} KM
       </p>
 
       {/* Formulaire */}
-      <div className="bg-white/[0.04] border border-white/7 rounded-2xl p-4">
+      <div className="card p-4 sm:p-5">
 
         {/* Sélection du membre */}
-        <p className="text-[9px] text-[#2E2E3E] tracking-[2px] uppercase mb-3"
-           style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-          QUI CONDUIT ?
-        </p>
+        <p className="eyebrow mb-2.5">QUI CONDUIT ?</p>
         <MembreSelector valeur={membre} onChange={setMembre} />
 
         {/* Km + Date côte à côte */}
-        <div className="flex gap-2.5 mb-3">
-          <div className="flex-1 flex flex-col gap-1">
-            <label className="input-label">NOUVEAU KILOMÉTRAGE</label>
+        <div className="mb-4 grid grid-cols-2 items-end gap-3">
+          <div className="min-w-0">
+            <label htmlFor="km-valeur" className="input-label mb-1.5">NOUVEAU KILOMÉTRAGE</label>
             <input
+              id="km-valeur"
               type="number"
               value={km}
               onChange={e => setKm(e.target.value)}
@@ -64,9 +62,10 @@ export default function VueKilometrage({ kmActuel, onEnregistrer }) {
               className="input-style"
             />
           </div>
-          <div className="flex-1 flex flex-col gap-1">
-            <label className="input-label">DATE</label>
+          <div className="min-w-0">
+            <label htmlFor="km-date" className="input-label mb-1.5">DATE</label>
             <input
+              id="km-date"
               type="date"
               value={date}
               onChange={e => setDate(e.target.value)}
@@ -76,32 +75,27 @@ export default function VueKilometrage({ kmActuel, onEnregistrer }) {
         </div>
 
         {/* Note optionnelle */}
-        <div className="flex flex-col gap-1 mb-4">
-          <label className="input-label">NOTE (OPTIONNEL)</label>
+        <div className="mb-5">
+          <label htmlFor="km-note" className="input-label mb-1.5">NOTE (OPTIONNEL)</label>
           <textarea
+            id="km-note"
             value={note}
             onChange={e => setNote(e.target.value)}
             placeholder="ex : retour de Tizi Ouzou..."
-            className="input-style resize-none h-14 text-sm"
-            style={{ fontFamily: "'Barlow Condensed', sans-serif" }}
+            className="input-style block h-20 resize-none"
           />
         </div>
 
         {/* Bouton soumission — désactivé si km invalide */}
-        <button
-          onClick={handleSoumettre}
-          disabled={!kmValide}
-          className="btn-primary w-full disabled:opacity-30 disabled:cursor-not-allowed
-                     disabled:transform-none disabled:shadow-none"
-        >
+        <button onClick={handleSoumettre} disabled={!kmValide} className="btn-primary">
           Enregistrer
         </button>
 
         {/* Message d'aide si km invalide */}
         {km && !kmValide && (
-          <p className="text-[10px] text-[#FF4D4D]/70 text-center mt-2"
-             style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-            Le kilométrage doit être supérieur à {kmActuel.toLocaleString("fr-FR")} km
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-center font-mono text-[12px] leading-snug text-danger/[0.85]">
+            <Icon name="alert" className="h-3.5 w-3.5 shrink-0" />
+            <span>Le kilométrage doit être supérieur à {kmActuel.toLocaleString("fr-FR")} km</span>
           </p>
         )}
       </div>

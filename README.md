@@ -91,6 +91,7 @@ CarMileAge/
     └── components/
         ├── auth/
         │   └── PageAuth.jsx        ← Page connexion/inscription
+        ├── Icon.jsx                ← Icônes SVG inline
         ├── EcranChargement.jsx     ← Spinner de chargement
         ├── Header.jsx
         ├── Navigation.jsx
@@ -105,6 +106,20 @@ CarMileAge/
         ├── VueJournal.jsx
         └── VueConfig.jsx
 ```
+
+---
+
+## 🎨 Direction artistique
+
+Le design s'inspire d'un **carnet de bord / tableau de bord automobile** :
+fond encre profond, accents ambre-orangé, typographie condensée (Barlow Condensed)
+et chiffres en JetBrains Mono. Les couleurs sémantiques (`canvas`, `panel`, `raised`,
+`cream`, `muted`, `faint`, `amber`, `ember`, `danger`, `warning`, `success`, `info`)
+sont définies comme variables CSS dans `src/index.css` et exposées à Tailwind
+dans `tailwind.config.js` (`bg-panel`, `text-cream`, `border-danger/25`…).
+
+> ⚠️ Tailwind v3 ne génère que les paliers d'opacité valides (`/5`, `/10`, `/20`…).
+> Pour les valeurs fines, utilisez la notation arbitraire : `border-white/[0.07]`.
 
 ---
 
