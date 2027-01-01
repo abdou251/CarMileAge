@@ -9,6 +9,8 @@ Application familiale de suivi d'entretien automobile.
 
 ## 🚀 Installation & lancement
 
+Nécessite **Node.js 22.19 ou plus récent** (version utilisée : voir `.node-version`).
+
 ```bash
 # 1. Aller dans le dossier
 cd CarMileAge
