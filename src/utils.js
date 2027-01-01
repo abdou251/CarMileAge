@@ -2,14 +2,6 @@
 // src/utils.js — Fonctions utilitaires pures
 // ============================================================
 
-// localStorage helpers (encore utilisés pour famille_id et notif_sent)
-export function load(key, fallback) {
-  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
-}
-export function save(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-}
-
 // Date helpers
 export function today() { return new Date().toISOString().split("T")[0]; }
 
@@ -59,10 +51,6 @@ export function calculerStatut(piece, rempl, kmActuel) {
   else if (progMax >= 0.8) statut = "bientot";
 
   return { statut, progKm, progTemps, kmRestant, moisRestant, kmDepuis, moisDepuis };
-}
-
-export function couleurStatut(statut) {
-  return statut === "urgent" ? "#FF4D4D" : statut === "bientot" ? "#FFB347" : statut === "ok" ? "#4DFF9B" : "#555";
 }
 
 // EmailJS loader

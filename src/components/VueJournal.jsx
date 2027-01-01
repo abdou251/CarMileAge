@@ -6,14 +6,14 @@
 //
 // Props :
 //   journal           → array d'entrées triées du plus récent au plus ancien
+//   couleurs          → { nom du membre: couleur }
 //   onSupprimer       → function(id) : supprime une entrée du journal
 // ============================================================
 
 import { fmtDate } from "../utils";
-import { COULEURS_MEMBRES } from "../constants";
 import Icon from "./Icon";
 
-export default function VueJournal({ journal, onSupprimer }) {
+export default function VueJournal({ journal, couleurs, onSupprimer }) {
   return (
     <div className="px-4 pb-2 pt-4 sm:px-5" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
 
@@ -43,6 +43,7 @@ export default function VueJournal({ journal, onSupprimer }) {
             <EntreeJournal
               key={e.id}
               entree={e}
+              couleurs={couleurs}
               onSupprimer={() => onSupprimer(e.id)}
             />
           ))}
@@ -53,7 +54,7 @@ export default function VueJournal({ journal, onSupprimer }) {
 }
 
 // ── Composant pour une entrée du journal ────────────────────────────────────
-function EntreeJournal({ entree: e, onSupprimer }) {
+function EntreeJournal({ entree: e, couleurs, onSupprimer }) {
   const estKm = e.type === "km";
   const titre = estKm ? "Kilométrage" : e.pieceNom;
   const delta = estKm && e.ancien != null ? e.km - e.ancien : null;
@@ -83,13 +84,15 @@ function EntreeJournal({ entree: e, onSupprimer }) {
           <span>{fmtDate(e.date)}</span>
           <span className="text-white/20">·</span>
           {/* Nom du membre en couleur */}
-          <span style={{ color: COULEURS_MEMBRES[e.membre] || "rgb(var(--c-muted))" }}>
+          <span style={{ color: couleurs[e.membre] || "rgb(var(--c-muted))" }}>
             {e.membre}
           </span>
           {/* Delta km pour les entrées de type kilométrage */}
           {delta != null && (
-            <span className="whitespace-nowrap rounded-full border border-success/20 bg-success/10 px-1.5 py-0.5 font-medium leading-none text-success">
-              +{delta.toLocaleString("fr-FR")} km
+            <span className={`whitespace-nowrap rounded-full border px-1.5 py-0.5 font-medium leading-none ${
+              delta < 0 ? "border-warning/20 bg-warning/10 text-warning" : "border-success/20 bg-success/10 text-success"
+            }`}>
+              {delta < 0 ? "Correction " : "+"}{delta.toLocaleString("fr-FR")} km
             </span>
           )}
           {/* Tag pour les remplacements */}

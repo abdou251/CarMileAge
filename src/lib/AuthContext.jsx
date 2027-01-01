@@ -13,8 +13,8 @@
 //   const { session, profil } = useAuth();
 // ============================================================
 
-import { createContext, useContext, useEffect, useState } from "react";
-import { supabase, onAuthChange, chargerProfil } from "./supabase";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { supabase, onAuthChange, chargerProfil, chargerFamille } from "./supabase";
 
 // Création du contexte avec valeur par défaut null
 const AuthContext = createContext(null);
@@ -23,31 +23,49 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(undefined); // undefined = chargement initial
   const [profil,  setProfil]  = useState(null);
+  const [famille, setFamille] = useState(undefined); // undefined = chargement, null = aucune
+  const [erreurFamille, setErreurFamille] = useState(false);
 
   useEffect(() => {
-    // Charge la session existante au démarrage (depuis le cookie/localStorage)
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session) chargerProfil().then(setProfil).catch(() => {});
-    });
+    // Charge la session existante au démarrage (depuis localStorage)
+    supabase.auth.getSession().then(({ data: { session } }) => setSession(session));
 
     // Écoute les changements (connexion, déconnexion, refresh token)
-    const { data: { subscription } } = onAuthChange(newSession => {
-      setSession(newSession);
-      if (newSession) {
-        chargerProfil().then(setProfil).catch(() => {});
-      } else {
-        setProfil(null);
-      }
-    });
+    const { data: { subscription } } = onAuthChange(setSession);
 
     // Nettoyage à la destruction du composant
     return () => subscription.unsubscribe();
   }, []);
 
+  // Recharge la famille (après création, adhésion ou départ).
+  // En cas d'erreur, famille n'est PAS mise à null : on croirait sinon que
+  // l'utilisateur n'a pas de famille et on lui proposerait d'en créer une.
+  const rafraichirFamille = useCallback(async () => {
+    setErreurFamille(false);
+    try {
+      setFamille(await chargerFamille());
+    } catch (err) {
+      console.error("Erreur famille:", err);
+      setErreurFamille(true);
+    }
+  }, []);
+
+  // Dépend de l'id et non de la session : celle-ci change à chaque refresh token
+  const userId = session?.user?.id;
+  useEffect(() => {
+    setProfil(null);
+    setFamille(undefined);
+    if (!userId) return;
+    chargerProfil().then(setProfil).catch(err => console.error("Erreur profil:", err));
+    rafraichirFamille();
+  }, [userId, rafraichirFamille]);
+
   const valeur = {
     session,                                   // Session Supabase (ou null)
-    profil,                                    // Profil { nom, couleur } (ou null)
+    profil,                                    // Profil { id, nom, couleur } (ou null)
+    famille,                                   // { id, code }, null ou undefined
+    erreurFamille,                             // true si le chargement a échoué
+    rafraichirFamille,
     estConnecte: !!session,                    // Boolean pratique
     chargementAuth: session === undefined,     // true pendant le chargement initial
   };

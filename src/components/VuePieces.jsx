@@ -3,7 +3,7 @@
 // Vue de gestion des pièces.
 // Permet de :
 //   - Voir toutes les pièces avec leur état
-//   - Filtrer par statut (Toutes / Urgentes / Bientôt / OK)
+//   - Filtrer par statut (Toutes / Urgentes / Bientôt / OK / À saisir)
 //   - Ajouter une nouvelle pièce personnalisée
 //   - Remplacer une pièce (ouvre la modale)
 //   - Supprimer une pièce
@@ -13,7 +13,7 @@
 //   rempl           → objet des remplacements
 //   calculerStatut  → function(piece) → statut
 //   onRemplacer     → function(piece) : ouvre modale remplacement
-//   onAjouter       → function({ nom, icone, intervalleKm, intervalleMois })
+//   onAjouter       → async function({ nom, icone, intervalleKm, intervalleMois })
 //   onSupprimer     → function(pieceId)
 // ============================================================
 
@@ -28,14 +28,17 @@ const FILTRES = [
   { k: "urgent",  l: "Urgentes", dot: "bg-danger"  },
   { k: "bientot", l: "Bientôt",  dot: "bg-warning" },
   { k: "ok",      l: "OK",       dot: "bg-success" },
+  { k: "inconnu", l: "À saisir", dot: "bg-faint"   },
 ];
 
-// Indique si un statut appartient à un filtre ("inconnu" est rangé sous OK)
+// Indique si un statut appartient à un filtre
 function correspond(filtre, statut) {
-  if (filtre === "urgent")  return statut === "urgent";
-  if (filtre === "bientot") return statut === "bientot";
-  if (filtre === "ok")      return statut === "ok" || statut === "inconnu";
-  return true;
+  return filtre === "tous" || filtre === statut;
+}
+
+// Intervalle saisi → entier positif ; un champ vide vaut 0 (= ignorer)
+function lireIntervalle(v) {
+  return Math.max(0, parseInt(v, 10) || 0);
 }
 
 export default function VuePieces({
@@ -56,9 +59,16 @@ export default function VuePieces({
   const piecesFiltrees = pieces.filter((_, i) => correspond(filtre, statuts[i]));
   const compter = k => statuts.filter(s => correspond(k, s)).length;
 
-  function handleAjouter() {
-    if (!nom.trim()) return;
-    onAjouter({ nom, icone, intervalleKm: intKm, intervalleMois: intMois });
+  const [enCours, setEnCours] = useState(false);
+
+  async function handleAjouter() {
+    setEnCours(true);
+    const ok = await onAjouter({
+      nom: nom.trim(), icone,
+      intervalleKm: lireIntervalle(intKm), intervalleMois: lireIntervalle(intMois),
+    });
+    setEnCours(false);
+    if (!ok) return;   // On garde la saisie pour pouvoir réessayer
     // Réinitialise le formulaire
     setNom(""); setIcone("🔧"); setIntKm(10000); setIntMois(12);
     setShowForm(false);
@@ -159,7 +169,7 @@ export default function VuePieces({
             </div>
           </div>
 
-          <button onClick={handleAjouter} disabled={!nom.trim()} className="btn-primary">
+          <button onClick={handleAjouter} disabled={!nom.trim() || enCours} className="btn-primary">
             Ajouter la pièce
           </button>
         </div>

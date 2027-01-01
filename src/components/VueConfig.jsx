@@ -156,7 +156,7 @@ export default function VueConfig({ config, emailStatus, onSauvegarder, onEnvoye
 
       <p className="mt-3 text-center font-mono text-[11px] leading-relaxed text-faint">
         Les notifications sont aussi envoyées automatiquement
-        à chaque mise à jour du kilométrage.
+        à chaque mise à jour du kilométrage, une seule fois par alerte.
       </p>
     </div>
   );

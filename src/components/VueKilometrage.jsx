@@ -6,29 +6,41 @@
 //
 // Props :
 //   kmActuel      → number : km actuel (pour affichage et validation)
-//   onEnregistrer → function({ km, date, membre, note }) : appelée à la soumission
+//   membres       → [{ id, nom, couleur }] : membres de la famille
+//   moi           → id du membre connecté (sélectionné par défaut)
+//   onEnregistrer → async function({ km, date, membre, note, correction }) → boolean
 // ============================================================
 
 import { useState } from "react";
 import { today } from "../utils";
-import { MEMBRES } from "../constants";
 import MembreSelector from "./MembreSelector";
 import Icon from "./Icon";
 
-export default function VueKilometrage({ kmActuel, onEnregistrer }) {
+export default function VueKilometrage({ kmActuel, membres, moi, onEnregistrer }) {
   // État local du formulaire
-  const [membre, setMembre] = useState(MEMBRES[0]);
+  const [membreId, setMembreId] = useState(moi);
   const [km,     setKm]     = useState(kmActuel);
   const [date,   setDate]   = useState(today());
   const [note,   setNote]   = useState("");
 
-  // Validation : le km saisi doit être strictement supérieur à l'actuel
-  const kmValide = parseInt(km) > kmActuel;
+  const [correction, setCorrection] = useState(false);
+  const [enCours,    setEnCours]    = useState(false);
 
-  function handleSoumettre() {
-    const ok = onEnregistrer({ km: parseInt(km), date, membre, note });
-    // Si l'enregistrement réussit, vide la note
-    if (ok) setNote("");
+  // Validation : le km saisi doit être supérieur à l'actuel, sauf si
+  // l'utilisateur indique qu'il corrige une erreur de saisie
+  const kmNombre  = parseInt(km, 10);
+  const inferieur = kmNombre >= 0 && kmNombre < kmActuel;
+  const kmValide  = kmNombre > kmActuel || (inferieur && correction);
+  const membre    = membres.find(m => m.id === membreId);
+
+  async function handleSoumettre() {
+    setEnCours(true);
+    const ok = await onEnregistrer({
+      km: kmNombre, date, membre: membre.nom, note, correction: inferieur && correction,
+    });
+    setEnCours(false);
+    // Le formulaire n'est vidé que si l'enregistrement a réussi
+    if (ok) { setNote(""); setCorrection(false); }
   }
 
   return (
@@ -47,7 +59,7 @@ export default function VueKilometrage({ kmActuel, onEnregistrer }) {
 
         {/* Sélection du membre */}
         <p className="eyebrow mb-2.5">QUI CONDUIT ?</p>
-        <MembreSelector valeur={membre} onChange={setMembre} />
+        <MembreSelector membres={membres} valeur={membreId} onChange={setMembreId} />
 
         {/* Km + Date côte à côte */}
         <div className="mb-4 grid grid-cols-2 items-end gap-3">
@@ -58,7 +70,7 @@ export default function VueKilometrage({ kmActuel, onEnregistrer }) {
               type="number"
               value={km}
               onChange={e => setKm(e.target.value)}
-              min={kmActuel + 1}
+              min="0"
               className="input-style"
             />
           </div>
@@ -86,8 +98,21 @@ export default function VueKilometrage({ kmActuel, onEnregistrer }) {
           />
         </div>
 
+        {/* Correction : proposée seulement si la valeur est inférieure */}
+        {inferieur && (
+          <label className="mb-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-warning/25 bg-warning/[0.07] px-3.5 py-3 text-[14px] leading-snug text-cream">
+            <input
+              type="checkbox"
+              checked={correction}
+              onChange={e => setCorrection(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-amber"
+            />
+            <span>Le kilométrage actuel est faux, je le corrige à {kmNombre.toLocaleString("fr-FR")} km</span>
+          </label>
+        )}
+
         {/* Bouton soumission — désactivé si km invalide */}
-        <button onClick={handleSoumettre} disabled={!kmValide} className="btn-primary">
+        <button onClick={handleSoumettre} disabled={!kmValide || !date || !membre || enCours} className="btn-primary">
           Enregistrer
         </button>
 

@@ -3,19 +3,17 @@
 // Page de connexion / inscription.
 //
 // Deux modes :
-//   - "connexion"  : email + mot de passe + code famille
-//   - "inscription": email + mot de passe + nom + couleur + code famille
+//   - "connexion"  : email + mot de passe
+//   - "inscription": prénom + couleur + email + mot de passe
 //
-// Le "code famille" est un identifiant court (ex: "BENALI2024")
-// que tous les membres de la même famille utilisent pour
-// partager les mêmes données. C'est simple et sans serveur.
+// Le choix de la famille se fait ensuite, dans PageFamille.
 //
 // Props : aucune (la navigation se fait via onAuthChange)
 // ============================================================
 
 import { useState } from "react";
 import { inscrire, connecter } from "../../lib/supabase";
-import Icon from "../Icon";
+import CadreAuth, { Message } from "./CadreAuth";
 
 // Couleurs disponibles pour les membres
 const COULEURS = [
@@ -35,13 +33,15 @@ export default function PageAuth() {
   const [mdp,        setMdp]        = useState("");
   const [nom,        setNom]        = useState("");
   const [couleur,    setCouleur]    = useState(COULEURS[0]);
-  const [familleId,  setFamilleId]  = useState("");
   const [erreur,     setErreur]     = useState("");
+  const [info,       setInfo]       = useState("");
   const [chargement, setChargement] = useState(false);
 
   async function handleSoumettre() {
+    if (chargement) return;
     setErreur("");
-    if (!email || !mdp || !familleId) {
+    setInfo("");
+    if (!email || !mdp) {
       setErreur("Veuillez remplir tous les champs obligatoires.");
       return;
     }
@@ -57,9 +57,15 @@ export default function PageAuth() {
     setChargement(true);
     try {
       if (mode === "inscription") {
-        await inscrire({ email, motDePasse: mdp, nom, couleur, familleId });
+        const { session } = await inscrire({ email, motDePasse: mdp, nom: nom.trim(), couleur });
+        // Pas de session : Supabase attend la confirmation de l'email
+        if (!session) {
+          setMode("connexion");
+          setMdp("");
+          setInfo(`Un email de confirmation a été envoyé à ${email}. Cliquez sur le lien reçu, puis connectez-vous.`);
+        }
       } else {
-        await connecter({ email, motDePasse: mdp, familleId });
+        await connecter({ email, motDePasse: mdp });
       }
       // La redirection est gérée automatiquement par AuthContext
       // qui détecte le changement de session
@@ -85,32 +91,7 @@ export default function PageAuth() {
   }
 
   return (
-    <div
-      className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10"
-      style={{ fontFamily: "'Barlow Condensed', sans-serif" }}
-    >
-      {/* Halos d'ambiance */}
-      <div className="pointer-events-none absolute -top-36 left-1/2 h-[420px] w-[520px] -translate-x-1/2 rounded-full bg-amber/[0.11] blur-[110px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-[-120px] h-[360px] w-[420px] rounded-full bg-info/[0.06] blur-[110px]" />
-
-      <div className="relative w-full max-w-[400px]">
-
-        {/* ── Marque ──────────────────────────────────────────────── */}
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div
-            className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[#1a1208] shadow-glow"
-            style={{ background: "linear-gradient(135deg,#ffc45c 0%,#f5a623 45%,#ff7a2f 100%)" }}
-          >
-            <Icon name="gauge" className="h-8 w-8" strokeWidth={2.1} />
-          </div>
-          <h1 className="text-[34px] font-extrabold uppercase leading-none tracking-[0.08em] text-cream">
-            Car<span className="text-amber">MileAge</span>
-          </h1>
-          <p className="mt-2.5 font-mono text-[11px] tracking-[0.08em] text-muted">
-            Le carnet d'entretien de la famille
-          </p>
-        </div>
-
+    <CadreAuth>
         {/* ── Onglets Connexion / Inscription ─────────────────────── */}
         <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-white/[0.07] bg-panel/80 p-1">
           {ONGLETS.map(({ k, l }) => {
@@ -118,7 +99,7 @@ export default function PageAuth() {
             return (
               <button
                 key={k}
-                onClick={() => { setMode(k); setErreur(""); }}
+                onClick={() => { setMode(k); setErreur(""); setInfo(""); }}
                 aria-pressed={actif}
                 className={`cursor-pointer rounded-xl border-0 py-2.5 text-[14px] font-bold uppercase tracking-[0.12em] transition-all duration-200 ${
                   actif
@@ -200,34 +181,8 @@ export default function PageAuth() {
             />
           </div>
 
-          {/* Code famille */}
-          <div className="mb-2">
-            <label className="input-label mb-1.5">Code famille</label>
-            <input
-              type="text"
-              placeholder="ex : BENALI2024"
-              value={familleId}
-              onChange={e => setFamilleId(e.target.value.toUpperCase().replace(/\s/g, ""))}
-              className="input-style uppercase tracking-widest"
-              autoComplete="off"
-            />
-          </div>
-
-          {/* Explication du code famille */}
-          <p className="mb-4 text-[11px] leading-relaxed text-faint">
-            {mode === "inscription"
-              ? "Choisissez un code unique pour votre famille (ex : NOM + ANNÉE). Tous les membres utiliseront ce même code."
-              : "Utilisez le même code que les autres membres de votre famille."
-            }
-          </p>
-
-          {/* Message d'erreur */}
-          {erreur && (
-            <div className="mb-4 flex items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-3.5 py-3 text-[13px] leading-snug text-danger">
-              <Icon name="alert" className="mt-px h-4 w-4 shrink-0" />
-              <span>{erreur}</span>
-            </div>
-          )}
+          {info   && <Message type="info">{info}</Message>}
+          {erreur && <Message>{erreur}</Message>}
 
           {/* Bouton soumettre */}
           <button
@@ -241,13 +196,6 @@ export default function PageAuth() {
             }
           </button>
         </div>
-
-        {/* Note de sécurité */}
-        <p className="mt-5 flex items-center justify-center gap-1.5 font-mono text-[10px] text-faint">
-          <Icon name="lock" className="h-3 w-3" />
-          Données sécurisées par Supabase · Auth JWT
-        </p>
-      </div>
-    </div>
+    </CadreAuth>
   );
 }

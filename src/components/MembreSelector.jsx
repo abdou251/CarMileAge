@@ -1,29 +1,27 @@
 // ============================================================
 // components/MembreSelector.jsx
-// Grille de 5 tuiles compactes pour sélectionner un membre
+// Grille de tuiles compactes pour sélectionner un membre inscrit
 // de la famille. Réutilisé dans deux endroits :
 //   1. Vue "Kilométrage" (qui enregistre le km)
 //   2. Modal "Remplacement" (qui note qui a remplacé la pièce)
 //
 // Props :
-//   valeur    → string : le membre actuellement sélectionné
-//   onChange  → function(membre: string) : appelée au clic
+//   membres   → [{ id, nom, couleur }]
+//   valeur    → string : id du membre actuellement sélectionné
+//   onChange  → function(id: string) : appelée au clic
 // ============================================================
 
-import { MEMBRES, COULEURS_MEMBRES } from '../constants'
-
-export default function MembreSelector({ valeur, onChange }) {
+export default function MembreSelector({ membres, valeur, onChange }) {
   return (
     <div className='mb-4 grid grid-cols-5 gap-2' role='group' aria-label='Membre de la famille'>
-      {MEMBRES.map((membre) => {
-        const actif = valeur === membre
-        const couleur = COULEURS_MEMBRES[membre]
+      {membres.map(({ id, nom, couleur }) => {
+        const actif = valeur === id
 
         return (
           <button
-            key={membre}
+            key={id}
             type='button'
-            onClick={() => onChange(membre)}
+            onClick={() => onChange(id)}
             aria-pressed={actif}
             // Quand actif : bordure + fond teintés de la couleur du membre
             // (suffixe hexadécimal = opacité : 1A ≈ 10 %, 26 ≈ 15 %)
@@ -44,7 +42,7 @@ export default function MembreSelector({ valeur, onChange }) {
                 color: actif ? '#10131b' : couleur,
               }}
             >
-              {membre[0]}
+              {nom.trim().charAt(0).toUpperCase() || '?'}
             </span>
 
             {/* Nom du membre */}
@@ -53,7 +51,7 @@ export default function MembreSelector({ valeur, onChange }) {
                 actif ? 'font-bold text-cream' : 'font-semibold text-muted'
               }`}
             >
-              {membre}
+              {nom}
             </span>
           </button>
         )

@@ -4,42 +4,35 @@
 // d'une pièce. S'ouvre quand on clique "Remplacer" sur une pièce.
 //
 // Props :
-//   piece      → objet pièce { id, nom, icone, ... } ou null
+//   piece      → objet pièce { id, nom, icone, ... }
 //   kmActuel   → number : pré-remplit le champ kilométrage
-//   onConfirm  → function({ piece, km, date, membre, note })
+//   membres    → [{ id, nom, couleur }] : membres de la famille
+//   moi        → id du membre connecté (sélectionné par défaut)
+//   onConfirm  → async function({ piece, km, date, membre, note })
 //   onClose    → function() : ferme la modale
 // ============================================================
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { today } from "../utils";
 import MembreSelector from "./MembreSelector";
 import Icon from "./Icon";
-import { MEMBRES } from "../constants";
 
-export default function RemplModal({ piece, kmActuel, onConfirm, onClose }) {
-  // État local du formulaire (réinitialisé à chaque ouverture)
+export default function RemplModal({ piece, kmActuel, membres, moi, onConfirm, onClose }) {
+  // État local du formulaire (la modale est remontée à chaque ouverture)
   const [rDate,   setRDate]   = useState(today());
   const [rKm,     setRKm]     = useState(kmActuel);
-  const [rMembre, setRMembre] = useState(MEMBRES[0]);
+  const [rMembre, setRMembre] = useState(moi);
   const [rNote,   setRNote]   = useState("");
+  const [enCours, setEnCours] = useState(false);
 
-  // Quand la modale s'ouvre (piece change), réinitialise le km
-  useEffect(() => {
-    if (piece) setRKm(kmActuel);
-  }, [piece, kmActuel]);
+  const km     = parseInt(rKm, 10);
+  const membre = membres.find(m => m.id === rMembre);
+  const valide = km >= 0 && !!rDate && !!membre;
 
-  // Ne rien afficher si pas de pièce sélectionnée
-  if (!piece) return null;
-
-  function handleConfirm() {
-    onConfirm({
-      piece,
-      km:     parseInt(rKm),
-      date:   rDate,
-      membre: rMembre,
-      note:   rNote,
-    });
-    setRNote("");
+  async function handleConfirm() {
+    setEnCours(true);
+    await onConfirm({ piece, km, date: rDate, membre: membre.nom, note: rNote });
+    setEnCours(false);
   }
 
   return (
@@ -79,7 +72,7 @@ export default function RemplModal({ piece, kmActuel, onConfirm, onClose }) {
 
         {/* Sélection du membre */}
         <p className="eyebrow mb-2.5">QUI A EFFECTUÉ LE REMPLACEMENT ?</p>
-        <MembreSelector valeur={rMembre} onChange={setRMembre} />
+        <MembreSelector membres={membres} valeur={rMembre} onChange={setRMembre} />
 
         {/* Date + Kilométrage côte à côte */}
         <div className="mb-4 grid grid-cols-2 items-end gap-3">
@@ -115,7 +108,7 @@ export default function RemplModal({ piece, kmActuel, onConfirm, onClose }) {
         </div>
 
         {/* Bouton confirmer */}
-        <button onClick={handleConfirm} className="btn-primary">
+        <button onClick={handleConfirm} disabled={!valide || enCours} className="btn-primary">
           <Icon name="check" className="h-[18px] w-[18px] shrink-0" strokeWidth={2.6} />
           Confirmer le remplacement
         </button>
