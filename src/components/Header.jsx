@@ -12,12 +12,13 @@
 //   nbPieces        → nombre total de pièces suivies
 //   nbUrgent        → nombre de pièces en état urgent
 //   nbBientot       → nombre de pièces bientôt à remplacer
+//   nbInconnu       → nombre de pièces sans historique
 //   emailConfigured → boolean (email configuré ou non)
 // ============================================================
 
 import Icon from "./Icon";
 
-export default function Header({ kmActuel, nbPieces, nbUrgent, nbBientot, emailConfigured }) {
+export default function Header({ kmActuel, nbPieces, nbUrgent, nbBientot, nbInconnu, emailConfigured }) {
   const toutVaBien = nbUrgent === 0 && nbBientot === 0;
 
   return (
@@ -63,6 +64,8 @@ export default function Header({ kmActuel, nbPieces, nbUrgent, nbBientot, emailC
             <span className="h-1.5 w-1.5 rounded-full bg-warning" />
             {nbBientot} bientôt
           </span>
+        ) : nbInconnu > 0 ? (
+          <span className="badge-bleu">{nbInconnu} à saisir</span>
         ) : (
           <span className="badge-vert">
             <Icon name="check" className="h-3 w-3" strokeWidth={2.4} />

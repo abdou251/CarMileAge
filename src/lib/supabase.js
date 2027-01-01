@@ -36,43 +36,14 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ─────────────────────────────────────────────────────────────
-// IDENTIFIANT FAMILLE
-// Toutes les données sont partitionnées par famille_id.
-// C'est un code court que la famille partage entre membres.
-// Il est stocké dans localStorage après la première connexion.
-// ─────────────────────────────────────────────────────────────
-export function getFamilleId() {
-  return localStorage.getItem("fam_famille_id") || "";
-}
-
-export function setFamilleId(id) {
-  localStorage.setItem("fam_famille_id", id);
-}
-
-// Pièces par défaut insérées lors du premier setup famille
-const PIECES_INITIALES = [
-  { nom: "Huile moteur",           icone: "🛢️", intervalle_km: 5000,  intervalle_mois: 6,  ordre: 1  },
-  { nom: "Filtre à air",           icone: "💨", intervalle_km: 15000, intervalle_mois: 12, ordre: 2  },
-  { nom: "Filtre habitacle",       icone: "🌬️", intervalle_km: 15000, intervalle_mois: 12, ordre: 3  },
-  { nom: "Bougies d'allumage",     icone: "⚡", intervalle_km: 30000, intervalle_mois: 24, ordre: 4  },
-  { nom: "Courroie distribution",  icone: "⚙️", intervalle_km: 60000, intervalle_mois: 48, ordre: 5  },
-  { nom: "Plaquettes avant",       icone: "🔴", intervalle_km: 40000, intervalle_mois: 36, ordre: 6  },
-  { nom: "Plaquettes arrière",     icone: "🔴", intervalle_km: 50000, intervalle_mois: 48, ordre: 7  },
-  { nom: "Pneus",                  icone: "🔵", intervalle_km: 40000, intervalle_mois: 48, ordre: 8  },
-  { nom: "Liquide de frein",       icone: "🧪", intervalle_km: 0,     intervalle_mois: 24, ordre: 9  },
-  { nom: "Liquide refroidissement",icone: "❄️", intervalle_km: 0,     intervalle_mois: 24, ordre: 10 },
-  { nom: "Batterie",               icone: "🔋", intervalle_km: 0,     intervalle_mois: 48, ordre: 11 },
-  { nom: "Amortisseurs",           icone: "🔩", intervalle_km: 80000, intervalle_mois: 60, ordre: 12 },
-];
-
-
-// ─────────────────────────────────────────────────────────────
 // AUTH — Authentification
 // ─────────────────────────────────────────────────────────────
 
 // Inscription d'un nouveau membre
 // nom et couleur sont stockés dans user_metadata (profil)
-export async function inscrire({ email, motDePasse, nom, couleur, familleId }) {
+// Si la confirmation par email est activée, data.session est null :
+// l'utilisateur doit d'abord cliquer sur le lien reçu.
+export async function inscrire({ email, motDePasse, nom, couleur }) {
   const { data, error } = await supabase.auth.signUp({
     email,
     password: motDePasse,
@@ -81,24 +52,16 @@ export async function inscrire({ email, motDePasse, nom, couleur, familleId }) {
     },
   });
   if (error) throw error;
-
-  // Associe cet utilisateur à la famille
-  setFamilleId(familleId);
-
-  // Si c'est le premier membre de la famille, créer les données initiales
-  await initierFamilleSiNecessaire(familleId);
-
   return data;
 }
 
 // Connexion d'un membre existant
-export async function connecter({ email, motDePasse, familleId }) {
+export async function connecter({ email, motDePasse }) {
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password: motDePasse,
   });
   if (error) throw error;
-  setFamilleId(familleId);
   return data;
 }
 
@@ -106,12 +69,6 @@ export async function connecter({ email, motDePasse, familleId }) {
 export async function deconnecter() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
-}
-
-// Récupère la session active (null si non connecté)
-export async function getSession() {
-  const { data: { session } } = await supabase.auth.getSession();
-  return session;
 }
 
 // Écoute les changements d'auth (connexion / déconnexion)
@@ -123,42 +80,46 @@ export function onAuthChange(callback) {
 
 
 // ─────────────────────────────────────────────────────────────
-// SETUP FAMILLE
+// FAMILLE
+// L'appartenance est stockée en base (table membres_famille) et
+// vérifiée par les règles RLS. Elle ne peut être modifiée que par
+// les fonctions SQL ci-dessous (voir schema.sql).
 // ─────────────────────────────────────────────────────────────
 
-// Vérifie si la famille a déjà des données, sinon les crée
-async function initierFamilleSiNecessaire(familleId) {
-  // Vérifie si une config existe déjà pour cette famille
-  const { data: config } = await supabase
-    .from("config_voiture")
-    .select("id")
+// Famille de l'utilisateur connecté : { id, code }, ou null si aucune.
+// Pas de filtre : les règles RLS ne laissent voir que sa propre famille.
+export async function chargerFamille() {
+  const { data, error } = await supabase.from("familles").select("id, code").maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+// Crée une famille, sa config et les pièces par défaut
+export async function creerFamille(km) {
+  const { error } = await supabase.rpc("creer_famille", { p_km: km });
+  if (error) throw error;
+}
+
+// Rejoint une famille avec son code d'invitation
+export async function rejoindreFamille(code) {
+  const { error } = await supabase.rpc("rejoindre_famille", { p_code: code });
+  if (error) throw error;
+}
+
+export async function quitterFamille() {
+  const { error } = await supabase.rpc("quitter_famille");
+  if (error) throw error;
+}
+
+// Membres de la famille : [{ id, nom, couleur }], du plus ancien au plus récent
+export async function chargerMembres(familleId) {
+  const { data, error } = await supabase
+    .from("membres_famille")
+    .select("profiles(id, nom, couleur)")
     .eq("famille_id", familleId)
-    .maybeSingle();
-
-  if (config) return; // Famille déjà initialisée
-
-  // 1. Créer la config de la voiture
-  const { error: errConfig } = await supabase
-    .from("config_voiture")
-    .insert({
-      famille_id:     familleId,
-      km_actuel:      315000,
-      updated_by:     (await supabase.auth.getUser()).data.user?.id,
-    });
-  if (errConfig) console.error("Erreur config:", errConfig);
-
-  // 2. Insérer les pièces initiales
-  const userId = (await supabase.auth.getUser()).data.user?.id;
-  const { error: errPieces } = await supabase
-    .from("pieces")
-    .insert(
-      PIECES_INITIALES.map(p => ({
-        ...p,
-        famille_id: familleId,
-        created_by: userId,
-      }))
-    );
-  if (errPieces) console.error("Erreur pièces initiales:", errPieces);
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data || []).map(m => m.profiles).filter(Boolean);
 }
 
 
@@ -178,14 +139,16 @@ export async function chargerConfig(familleId) {
   return data;
 }
 
-// Met à jour le kilométrage actuel
-export async function mettreAJourKm(familleId, km) {
-  const userId = (await supabase.auth.getUser()).data.user?.id;
-  const { error } = await supabase
-    .from("config_voiture")
-    .update({ km_actuel: km, updated_at: new Date().toISOString(), updated_by: userId })
-    .eq("famille_id", familleId);
+// Met à jour le kilométrage et le journal en une seule transaction.
+// correction = true autorise une valeur inférieure à l'actuelle.
+// Retourne l'entrée de journal créée.
+export async function enregistrerKm({ km, date, membre, note, correction }) {
+  const { data, error } = await supabase.rpc("enregistrer_km", {
+    p_km: km, p_date: date, p_membre: membre,
+    p_note: note || "", p_correction: !!correction,
+  });
   if (error) throw error;
+  return data;
 }
 
 // Sauvegarde la configuration email
@@ -252,6 +215,29 @@ export async function supprimerPiece(pieceId) {
   if (error) throw error;
 }
 
+// Réserve l'envoi d'une alerte : seules les pièces pas encore signalées à ce
+// niveau sont marquées, et leurs ids retournés. Si deux membres ont l'app
+// ouverte, un seul obtient la pièce — donc un seul email part.
+export async function reserverAlertes(pieceIds, niveau) {
+  if (pieceIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from("pieces")
+    .update({ alerte_envoyee: niveau })
+    .in("id", pieceIds)
+    .or(`alerte_envoyee.is.null,alerte_envoyee.neq.${niveau}`)
+    .select("id");
+  if (error) throw error;
+  return (data || []).map(p => p.id);
+}
+
+// Annule une réservation quand l'envoi de l'email a échoué
+export async function libererAlertes(pieceIds) {
+  if (pieceIds.length === 0) return;
+  const { error } = await supabase
+    .from("pieces").update({ alerte_envoyee: null }).in("id", pieceIds);
+  if (error) throw error;
+}
+
 
 // ─────────────────────────────────────────────────────────────
 // REMPLACEMENTS
@@ -264,6 +250,7 @@ export async function chargerRemplacements(familleId) {
     .from("remplacements")
     .select("*")
     .eq("famille_id", familleId)
+    .order("date_remp",  { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw error;
 
@@ -283,22 +270,12 @@ export async function chargerRemplacements(familleId) {
   return map;
 }
 
-// Enregistre un nouveau remplacement pour une pièce
-export async function enregistrerRemplacement(familleId, { piece, km, date, membreNom, note }) {
-  const userId = (await supabase.auth.getUser()).data.user?.id;
-  const { data, error } = await supabase
-    .from("remplacements")
-    .insert({
-      piece_id:   piece.id,
-      famille_id: familleId,
-      date_remp:  date,
-      km_remp:    km,
-      membre_id:  userId,
-      membre_nom: membreNom,
-      note:       note || "",
-    })
-    .select()
-    .single();
+// Enregistre un remplacement et le journal en une seule transaction.
+// Retourne l'entrée de journal créée.
+export async function enregistrerRemplacement({ piece, km, date, membre, note }) {
+  const { data, error } = await supabase.rpc("enregistrer_remplacement", {
+    p_piece: piece.id, p_km: km, p_date: date, p_membre: membre, p_note: note || "",
+  });
   if (error) throw error;
   return data;
 }
@@ -318,30 +295,6 @@ export async function chargerJournal(familleId) {
     .limit(100);   // Limite à 100 entrées pour les performances
   if (error) throw error;
   return data || [];
-}
-
-// Ajoute une entrée dans le journal (km ou remplacement)
-export async function ajouterJournal(familleId, entree) {
-  const userId = (await supabase.auth.getUser()).data.user?.id;
-  const { data, error } = await supabase
-    .from("journal_km")
-    .insert({
-      famille_id:  familleId,
-      type:        entree.type,         // "km" ou "remplacement"
-      km:          entree.km,
-      km_ancien:   entree.kmAncien || null,
-      date_entree: entree.date,
-      membre_id:   userId,
-      membre_nom:  entree.membre,
-      piece_id:    entree.pieceId   || null,
-      piece_nom:   entree.pieceNom  || "",
-      piece_icone: entree.pieceIcone|| "",
-      note:        entree.note      || "",
-    })
-    .select()
-    .single();
-  if (error) throw error;
-  return data;
 }
 
 // Supprime une entrée du journal
@@ -370,24 +323,4 @@ export async function chargerProfil() {
     .single();
   if (error) throw error;
   return data;
-}
-
-// Charge tous les profils de la famille (pour affichage)
-// Note: limité aux utilisateurs qui ont le même famille_id
-// (la sécurité est gérée via RLS + famille_id côté SQL)
-export async function chargerMembres(familleId) {
-  // On récupère les noms uniques depuis le journal
-  const { data, error } = await supabase
-    .from("journal_km")
-    .select("membre_nom, membre_id")
-    .eq("famille_id", familleId);
-  if (error) return [];
-
-  // Dédoublonne par membre_id
-  const vus = new Set();
-  return (data || []).filter(r => {
-    if (vus.has(r.membre_id)) return false;
-    vus.add(r.membre_id);
-    return true;
-  });
 }

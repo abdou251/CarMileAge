@@ -7,7 +7,8 @@
 //   ouvert    → boolean : afficher ou non la modale
 //   titre     → string  : titre affiché (ex: "Supprimer ?")
 //   message   → string  : description (ex: "Cette action est irréversible.")
-//   onOui     → fonction appelée si l'utilisateur clique "Supprimer"
+//   libelle   → string  : texte du bouton de confirmation ("Supprimer" par défaut)
+//   onOui     → fonction appelée si l'utilisateur confirme
 //   onNon     → fonction appelée si l'utilisateur clique "Annuler"
 //
 // Exemple :
@@ -22,7 +23,7 @@
 
 import Icon from "./Icon";
 
-export default function ConfirmModal({ ouvert, titre, message, onOui, onNon }) {
+export default function ConfirmModal({ ouvert, titre, message, libelle = "Supprimer", onOui, onNon }) {
   if (!ouvert) return null;
 
   return (
@@ -63,7 +64,7 @@ export default function ConfirmModal({ ouvert, titre, message, onOui, onNon }) {
             onClick={onOui}
             className="min-w-0 flex-1 cursor-pointer rounded-xl border border-danger/30 bg-danger/[0.12] px-3 py-3 text-[14px] font-bold uppercase tracking-[0.12em] text-danger transition-colors duration-200 hover:bg-danger/[0.18]"
           >
-            Supprimer
+            {libelle}
           </button>
         </div>
       </div>

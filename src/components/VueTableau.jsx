@@ -14,12 +14,13 @@
 //   journal      → array d'entrées du journal
 //   nbUrgent     → number
 //   nbBientot    → number
+//   nbInconnu    → number : pièces sans remplacement enregistré
+//   couleurs     → { nom du membre: couleur }
 //   onRemplacer  → function(piece) : ouvre la modale de remplacement
 //   calculerStatut → function(piece) : retourne le statut
 // ============================================================
 
 import { fmtDate } from "../utils";
-import { COULEURS_MEMBRES } from "../constants";
 import PieceCard from "./PieceCard";
 import Icon from "./Icon";
 
@@ -27,7 +28,7 @@ const TICKS = Array.from({ length: 40 });
 
 export default function VueTableau({
   kmActuel, pieces, rempl, journal,
-  nbUrgent, nbBientot, onRemplacer, calculerStatut,
+  nbUrgent, nbBientot, nbInconnu, couleurs, onRemplacer, calculerStatut,
 }) {
   // Filtre les pièces qui nécessitent une attention
   const piecesAlerte = pieces.filter(p => {
@@ -118,7 +119,7 @@ export default function VueTableau({
               afficherSuppr={false}  // Pas de suppression depuis le tableau
             />
           ))
-        ) : (
+        ) : nbInconnu > 0 || pieces.length === 0 ? null : (
           <div className="flex items-center gap-3.5 rounded-2xl border border-success/20 bg-success/[0.05] p-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-success/25 bg-success/10 text-success">
               <Icon name="check" className="h-5 w-5" strokeWidth={2.4} />
@@ -127,6 +128,23 @@ export default function VueTableau({
               <div className="text-[16px] font-bold leading-tight text-cream">Tout est à jour</div>
               <div className="mt-0.5 text-[13px] leading-snug text-muted">
                 Aucune pièce à remplacer dans l'immédiat.
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Sans historique, on ne peut pas affirmer que tout est à jour */}
+        {nbInconnu > 0 && (
+          <div className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-muted">
+              <Icon name="wrench" className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-[16px] font-bold leading-tight text-cream">
+                {nbInconnu} pièce{nbInconnu > 1 ? "s" : ""} sans historique
+              </div>
+              <div className="mt-0.5 text-[13px] leading-snug text-muted">
+                Saisissez leur dernier remplacement dans l'onglet Pièces pour suivre leur état.
               </div>
             </div>
           </div>
@@ -152,7 +170,7 @@ export default function VueTableau({
         ) : (
           <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-panel px-4">
             {activites.map((e, i) => (
-              <EntreeJournal key={e.id} entree={e} derniere={i === activites.length - 1} />
+              <EntreeJournal key={e.id} entree={e} couleurs={couleurs} derniere={i === activites.length - 1} />
             ))}
           </div>
         )}
@@ -198,7 +216,7 @@ function Stat({ valeur, label, couleur }) {
 }
 
 // Ligne d'entrée dans le journal (aperçu du tableau de bord)
-function EntreeJournal({ entree: e, derniere }) {
+function EntreeJournal({ entree: e, couleurs, derniere }) {
   const estKm = e.type === "km";
   const delta = estKm && e.ancien != null ? e.km - e.ancien : null;
 
@@ -230,7 +248,7 @@ function EntreeJournal({ entree: e, derniere }) {
         <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-[10px] leading-snug text-faint">
           <span>{fmtDate(e.date)}</span>
           <span className="text-white/20">·</span>
-          <span style={{ color: COULEURS_MEMBRES[e.membre] || "rgb(var(--c-muted))" }}>
+          <span style={{ color: couleurs[e.membre] || "rgb(var(--c-muted))" }}>
             {e.membre || "—"}
           </span>
           {delta != null && delta > 0 && (
